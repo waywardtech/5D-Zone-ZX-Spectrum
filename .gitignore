@@ -1,3 +1,7 @@
 build/
 __pycache__/
 *.pyc
+# full-size box art renders (the .jpg previews are kept)
+art/*.png
+art/*.pdf
+art/build/

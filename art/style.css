@@ -1,0 +1,104 @@
+/* 5D ZONE box art: shared pieces in the Another Gomes Great! house style */
+@font-face { font-family: "Exo 2"; src: url("fonts/Exo2-Italic-VF.ttf"); font-style: italic; font-weight: 100 900; }
+@font-face { font-family: "Kaushan"; src: url("fonts/KaushanScript-Regular.ttf"); }
+@font-face { font-family: "Bangers"; src: url("../tools/fonts/Bangers-Regular.ttf"); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #000; }
+:root {
+  --navy: #0b0e17;
+  --cream: #f1e3bd;
+  --s-red: #e8262f; --s-yellow: #f7c51e; --s-green: #2fb24b; --s-cyan: #1fb4e0;
+}
+.card {
+  position: relative; overflow: hidden; background: var(--navy);
+  background-image: radial-gradient(120% 90% at 30% 20%, #141a2a 0%, #0b0e17 55%, #07080d 100%);
+  color: #fff; font-family: Inter, sans-serif;
+}
+.wear { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; z-index: 50; }
+
+/* chrome title: bevelled, italic, with a deep navy extrusion */
+.chrome {
+  position: relative; display: inline-block; font-family: "Exo 2"; font-style: italic; font-weight: 900;
+  line-height: .9; letter-spacing: .01em; white-space: nowrap;
+}
+.chrome .ex, .chrome .fx { display: block; }
+.chrome .ex {
+  position: absolute; left: 0; right: 0; top: 0; color: #0d1730;
+  -webkit-text-stroke: .09em #050913;
+  text-shadow: .012em .012em 0 #050913, .024em .024em 0 #050913, .036em .036em 0 #050913, .048em .048em 0 #050913,
+               .06em .06em 0 #050913, .07em .075em .02em rgba(0,0,0,.6);
+}
+.chrome .fx {
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #eaf1f9 22%, #b8c6d8 44%, #3b4a63 50%, #7c8da6 56%, #d7e2ee 72%, #ffffff 86%, #9fb0c6 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: .012em rgba(255,255,255,.9);
+  filter: drop-shadow(0 0 .02em rgba(255,255,255,.6));
+}
+.chrome .glint {
+  position: absolute; width: .32em; height: .32em; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 6%, rgba(255,255,255,.0) 7%),
+              linear-gradient(90deg, transparent 47%, #fff 50%, transparent 53%),
+              linear-gradient(0deg, transparent 47%, #fff 50%, transparent 53%);
+  filter: drop-shadow(0 0 .05em #fff);
+}
+
+/* ZX Spectrum rainbow: four diagonal stripes */
+.stripes { position: absolute; height: 0; transform-origin: 0 0; }
+.stripes i { display: block; height: var(--sw); }
+.stripes i:nth-child(1) { background: var(--s-red); }
+.stripes i:nth-child(2) { background: var(--s-yellow); }
+.stripes i:nth-child(3) { background: var(--s-green); }
+.stripes i:nth-child(4) { background: var(--s-cyan); }
+
+/* the A·G·G badge */
+.agg {
+  position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #151a26, #05070c); border: .06em solid #cfd8e4; border-radius: .22em;
+  box-shadow: 0 0 0 .03em #000, inset 0 0 .2em rgba(255,255,255,.15), .05em .08em .2em rgba(0,0,0,.7);
+  padding: .14em .22em .1em;
+}
+.agg .l {
+  font-family: "Exo 2"; font-style: italic; font-weight: 900; font-size: 1em; line-height: .95; letter-spacing: .02em;
+  background: linear-gradient(180deg, #ff3b3b 0%, #ff3b3b 24%, #ffd21f 25%, #ffd21f 49%, #2fd35a 50%, #2fd35a 74%, #29c3ff 75%, #29c3ff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: .035em #fff; filter: drop-shadow(.03em .04em 0 #000);
+}
+.agg .r {
+  margin-top: .06em; font-family: "Exo 2"; font-style: italic; font-weight: 900; font-size: .2em; letter-spacing: .02em;
+  color: #fff; background: linear-gradient(180deg, #ff2d2d, #a80d14); padding: .12em .5em; border-radius: .2em;
+  border: .08em solid #ffd21f; white-space: nowrap;
+}
+
+/* script tagline */
+.script {
+  font-family: "Kaushan"; color: #f9d65c; white-space: nowrap;
+  text-shadow: .03em .04em 0 #5a2c00, .06em .08em .06em rgba(0,0,0,.8);
+}
+
+/* torn price sticker */
+.price {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  font-family: "Kaushan"; color: #3a2f2a; background: linear-gradient(170deg, #f6f0dc, #e6dcbf);
+  clip-path: polygon(3% 8%, 12% 0, 30% 6%, 47% 1%, 63% 6%, 82% 0, 97% 9%, 100% 35%, 96% 58%, 100% 82%, 92% 100%,
+                     72% 94%, 52% 100%, 33% 95%, 15% 100%, 2% 90%, 5% 66%, 0 44%, 4% 24%);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.2); transform: rotate(-6deg);
+}
+
+/* comic starburst */
+.burst {
+  position: absolute; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-family: Bangers; color: #111; line-height: .95; letter-spacing: .02em;
+  background: radial-gradient(circle at 40% 35%, #fff36b, #ffcf1f 60%, #ff9f12);
+  clip-path: polygon(50% 0, 59% 14%, 75% 5%, 76% 22%, 95% 21%, 86% 37%, 100% 50%, 86% 62%, 95% 79%, 76% 78%,
+                     75% 95%, 59% 86%, 50% 100%, 41% 86%, 25% 95%, 24% 78%, 5% 79%, 14% 62%, 0 50%, 14% 37%, 5% 21%, 24% 22%, 25% 5%, 41% 14%);
+}
+.burst span { display: block; transform: rotate(-8deg); }
+
+/* game screenshots in rounded frames */
+.shot {
+  position: absolute; border-radius: 14px; overflow: hidden; image-rendering: pixelated;
+  box-shadow: 0 0 0 4px #0a0c12, 0 0 0 6px rgba(255,255,255,.18), 4px 8px 18px rgba(0,0,0,.7);
+}
+.shot img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }

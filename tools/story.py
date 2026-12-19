@@ -178,7 +178,7 @@ class Story:
     def fly(self, items):
         self.b(OP["FLY"], len(items))
         for (obj, label, target) in items:
-            rec = self.put([trecord(label, 164, 6, 6)])
+            rec = self.put([trecord(label, 164, 6, 4)])
             self.b(obj); self.w(rec); self.w(target)
 
     def keygame(self, fast, med, slow, fail):

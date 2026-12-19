@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>5D ZONE: README banner</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .card { width: 1600px; height: 760px; }
+  .art { position: absolute; left: -40px; top: -150px; width: 960px; height: 1067px; }
+  .fade { position: absolute; left: 560px; top: 0; width: 380px; height: 100%;
+          background: linear-gradient(90deg, rgba(11,14,23,0), #0b0e17 88%); }
+  .right { position: absolute; left: 860px; width: 700px; top: 0; height: 100%; }
+  .title { position: absolute; left: 0; width: 100%; top: 52px; text-align: center; font-size: 172px; }
+  .sub { position: absolute; left: 0; width: 100%; top: 252px; text-align: center; font-size: 46px; transform: rotate(-3deg); }
+  .stills { position: absolute; left: 0; right: 0; top: 364px; display: flex; justify-content: space-between; }
+  .stills .shot { position: relative; width: 220px; height: 165px; }
+  .foot { position: absolute; left: 0; right: 0; top: 588px; display: flex; align-items: center; justify-content: space-between; }
+  .foot .zx { font-family: "Exo 2"; font-style: italic; font-weight: 900; font-size: 40px; line-height: 1.02; color: #36c6f4; white-space: nowrap;
+              text-shadow: 3px 3px 0 #000; }
+  .foot .zx small { display: block; font-size: 23px; color: #ffd84a; font-weight: 800; margin-top: 8px; }
+  .foot .agg { font-size: 74px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="stripes" style="--sw:22px; left:520px; top:520px; width:1200px; transform: rotate(-13deg)"><i></i><i></i><i></i><i></i></div>
+  <img class="art" src="build/scene_poster.png" alt="">
+  <div class="fade"></div>
+  <div class="burst" style="left:560px; top:560px; width:200px; height:200px; font-size:52px"><span>IN 3D!</span></div>
+  <div class="right">
+    <div class="chrome title"><span class="ex">5D ZONE</span><span class="fx">5D ZONE</span>
+      <i class="glint" style="left:-.04em; top:-.08em"></i><i class="glint" style="right:.03em; top:.5em"></i></div>
+    <div class="script sub">Thirteen stories. One more dimension.</div>
+    <div class="stills">
+      <div class="shot"><img src="../docs/img/title.png" alt=""></div>
+      <div class="shot"><img src="../docs/img/carousel_emc2.png" alt=""></div>
+      <div class="shot"><img src="../docs/img/lock.png" alt=""></div>
+    </div>
+    <div class="foot">
+      <div class="zx">FOR ZX SPECTRUM NEXT<small>RED/CYAN 3D &middot; FREE &middot; PLAYS IN A BROWSER TOO</small></div>
+      <div class="agg"><span class="l">A·G·G</span><span class="r">ANOTHER GOMES GREAT!</span></div>
+    </div>
+  </div>
+  <img class="wear" src="build/wear_poster.png" alt="" style="opacity:.6">
+</div>
+</body>
+</html>
