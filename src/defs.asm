@@ -57,6 +57,6 @@ K_1             equ 0x20
 K_2             equ 0x40
 K_3             equ 0x80
 
-MAXDIRTY        equ 160
+MAXDIRTY        equ 250
 NSTARS          equ 44
 VAR_DIFFICULTY  equ 0

@@ -150,7 +150,9 @@ store_lev:
         ret
 
 ;==============================================================================
-; music player: 6 channels over two AY chips (TurboSound). ch5 = sfx only.
+; music player: 9 channels over three AY chips (TurboSound).
+; ch0-4 music, ch5 main effects (sfx_req), ch6 teletype (sfx2_req),
+; ch7 effect layer (sfx3_req), ch8 spare.
 ;==============================================================================
 CH_PTR          equ 0
 CH_LOOP         equ 2
@@ -164,15 +166,16 @@ CH_VOL          equ 13
 CH_ACT          equ 14
 CH_PER          equ 15
 CH_SIZE         equ 17
+NCHAN           equ 9
 
 music_init:
         ld hl,chan_state
         ld de,chan_state+1
-        ld bc,CH_SIZE*6-1
+        ld bc,CH_SIZE*NCHAN-1
         ld (hl),0
         ldir
         ld ix,chan_state
-        ld b,6
+        ld b,NCHAN
 .l:     ld hl,(instr_table)
         ld (ix+CH_INS),l
         ld (ix+CH_INS+1),h
@@ -235,30 +238,18 @@ music_start:
         ret
 
 music_tick:
-        ; pending sound effect?
-        ld a,(sfx_req)
-        or a
-        jr z,.nosfx
+        ; pending sound effects?
+        ld hl,sfx_req
         ld ix,chan_state+5*CH_SIZE
-        add a,a
-        ld e,a
-        ld d,0
-        ld hl,sfx_table
-        add hl,de
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        ld (ix+CH_PTR),e
-        ld (ix+CH_PTR+1),d
-        ld (ix+CH_LOOP),e
-        ld (ix+CH_LOOP+1),d
-        ld (ix+CH_WAIT),1
-        ld (ix+CH_ACT),1
-        xor a
-        ld (sfx_req),a
-.nosfx:
+        call sfx_start
+        ld hl,sfx2_req
+        ld ix,chan_state+6*CH_SIZE
+        call sfx_start
+        ld hl,sfx3_req
+        ld ix,chan_state+7*CH_SIZE
+        call sfx_start
         ld ix,chan_state
-        ld b,6
+        ld b,NCHAN
 .ch:    push bc
         ld a,(ix+CH_ACT)
         or a
@@ -277,6 +268,28 @@ music_tick:
         pop bc
         djnz .ch
         jp ay_output
+
+; HL -> request byte, IX -> channel: start that effect on the channel
+sfx_start:
+        ld a,(hl)
+        or a
+        ret z
+        ld (hl),0
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,sfx_table
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld (ix+CH_PTR),e
+        ld (ix+CH_PTR+1),d
+        ld (ix+CH_LOOP),e
+        ld (ix+CH_LOOP+1),d
+        ld (ix+CH_WAIT),1
+        ld (ix+CH_ACT),1
+        ret
 
 ch_next_event:
         ld l,(ix+CH_PTR)
@@ -317,7 +330,7 @@ ch_next_event:
 .mark:  ld (ix+CH_LOOP),l
         ld (ix+CH_LOOP+1),h
         jr .rd
-.instr: and 0x1F
+.instr: and 0x3F
         add a,a
         ld e,a
         ld d,0
@@ -464,6 +477,10 @@ ay_output:
         ld a,0xFE
         call ay_select
         ld ix,chan_state+3*CH_SIZE
+        call ay_chip
+        ld a,0xFD
+        call ay_select
+        ld ix,chan_state+6*CH_SIZE
         call ay_chip
         ld a,0xFF
         jp ay_select

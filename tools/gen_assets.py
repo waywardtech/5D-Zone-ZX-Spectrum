@@ -16,13 +16,15 @@ The palette maps the left nibble to RED and the right nibble to CYAN, so with
 red/cyan glasses each eye sees only its own image, and anything drawn into both
 nibbles at the same place shows up white (zero parallax, on the screen plane).
 """
-import math, os, struct, sys
+import json, math, os, struct, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build")
 os.makedirs(OUT, exist_ok=True)
+TITLE_FONT = os.path.join(ROOT, "tools", "fonts", "Bangers-Regular.ttf")   # SIL OFL 1.1
+CRAWL_FONT = os.path.join(ROOT, "tools", "fonts", "Inter-Bold.otf")        # SIL OFL 1.1
 
 W, H = 256, 192
 CX, CY = 128, 72          # centre of the vortex / star origin
@@ -304,38 +306,6 @@ def draw_clock(d, w, h):
     d.line([(cx, cy), (cx + r * 0.72 * math.sin(a_m), cy - r * 0.72 * math.cos(a_m))], fill=BRI, width=int(lw * 0.7))
     ellipse(d, cx, cy, lw * 0.7, lw * 0.7, fill=BRI)
 
-def text_bitmap(s):
-    gl = [glyph(c) for c in s]
-    w = 8 * len(gl)
-    bm = np.zeros((8, w), dtype=np.int32)
-    for i, g in enumerate(gl):
-        for y in range(8):
-            for x in range(8):
-                if g[y] & (0x80 >> x):
-                    bm[y, i * 8 + x] = 1
-    return bm
-
-def draw_bitmap_text(d, w, h, s, chrome=True, outline=True):
-    bm = text_bitmap(s)
-    bh, bw = bm.shape
-    W_, H_ = w * SS, h * SS
-    sc = min(W_ / (bw + 2), H_ / (bh + 2))
-    ox, oy = (W_ - bw * sc) / 2, (H_ - bh * sc) / 2
-    pad = sc * 0.55 if outline else 0
-    for y in range(bh):
-        for x in range(bw):
-            if bm[y, x]:
-                rect(d, ox + x * sc - pad, oy + y * sc - pad, ox + (x + 1) * sc + pad - 1, oy + (y + 1) * sc + pad - 1, BLACK)
-    for y in range(bh):
-        for x in range(bw):
-            if bm[y, x]:
-                v = BRI if (not chrome or y < 4) else MID
-                if chrome and y == 4: v = DIM if x % 2 else MID
-                rect(d, ox + x * sc, oy + y * sc, ox + (x + 1) * sc - 1, oy + (y + 1) * sc - 1, v)
-
-def draw_emc2(d, w, h):
-    draw_bitmap_text(d, w, h, "E=mc²", chrome=True)
-
 def draw_keyside(d, w, h):
     W_, H_ = w * SS, h * SS
     lw = max(SS, H_ * 0.10)
@@ -384,23 +354,106 @@ def make_draw_ring(col):
             d.line([(cx + r * 0.8 * math.cos(a), cy + r * 0.8 * math.sin(a)), (cx + r * 1.25 * math.cos(a), cy + r * 1.25 * math.sin(a))], fill=col, width=int(lw))
     return draw_ring
 
-def make_draw_glyph(ch):
-    def f(d, w, h):
-        draw_bitmap_text(d, w, h, ch, chrome=True)
-    return f
-
 def draw_arrow(d, w, h):
     W_, H_ = w * SS, h * SS
     d.polygon([(W_ * 0.15, H_ * 0.1), (W_ * 0.9, H_ * 0.5), (W_ * 0.15, H_ * 0.9)], fill=BLACK)
     d.polygon([(W_ * 0.25, H_ * 0.22), (W_ * 0.78, H_ * 0.5), (W_ * 0.25, H_ * 0.78)], fill=BRI)
 
-# (name, draw function, aspect w/h, size indices to generate)
+# ---------------------------------------------------------------------------
+# title font: comic-caption glyph sprites (Bangers), white face with a grey
+# lower half, black outline and a grey 3D extrusion down and to the right.
+# Drawn as stereo sprites, so the backdrop shows through around every letter.
+TCHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789':,.!?-=()&/\u00b2\u00b3"
+TNAMES = {" ": "SPACE", "'": "APOS", ":": "COLON", ",": "COMMA", ".": "DOT", "!": "EXCL", "?": "QUEST",
+          "-": "DASH", "=": "EQ", "(": "LPAR", ")": "RPAR", "&": "AMP", "/": "SLASH", "\u00b2": "SQ", "\u00b3": "CUBE"}
+T_SIZES = list(range(4, 10))            # 14..30 px: every glyph
+T_BIG = "5DZONETHE123"                  # logo, THE END and choice digits: 2..12
+T_BIG_SIZES = list(range(2, 13))
+
+def dilate(m):
+    o = m.copy()
+    o[1:, :] |= m[:-1, :]; o[:-1, :] |= m[1:, :]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
+    o[1:, 1:] |= m[:-1, :-1]; o[1:, :-1] |= m[:-1, 1:]; o[:-1, 1:] |= m[1:, :-1]; o[:-1, :-1] |= m[1:, 1:]
+    return o
+
+def shifted(m, dx, dy):
+    o = np.zeros_like(m)
+    h, w = m.shape
+    o[dy:, dx:] = m[:h - dy, :w - dx]
+    return o
+
+_tf = {}
+def tfont(px):
+    if px not in _tf:
+        _tf[px] = ImageFont.truetype(TITLE_FONT, px)
+    return _tf[px]
+
+def title_text(text, H):
+    """Render a string in the title style. Returns (nibbles HxW, advance).
+    Column 0 is one pixel left of the pen (room for the outline)."""
+    ext = 1 if H < 20 else 2
+    cap = H - 2 - ext
+    fs = cap * SS * 100 / 75.0                      # Bangers cap height = 0.75 em
+    pieces, adv = [], 0.0
+    for ch in text:
+        sup = ch in "\u00b2\u00b3"
+        base = {"\u00b2": "2", "\u00b3": "3"}.get(ch, ch)
+        f = tfont(int(round(fs * (0.55 if sup else 1.0))))
+        pieces.append((adv, base, f))
+        # tracking: room for the outline and extrusion, so no letter clips its neighbour
+        adv += (f.getlength(base) / SS + (1.5 if H < 20 else 2.0 + H / 30.0)) if ch != " " else H * 0.30
+    W = int(adv + 6 + ext)
+    img = Image.new("L", (W * SS, H * SS), 0)
+    d = ImageDraw.Draw(img)
+    for (x, base, f) in pieces:
+        if base != " ":
+            d.text(((1 + x) * SS, SS - 15 * f.size / 100.0), base, font=f, fill=255)
+    a = np.array(img).reshape(H, SS, W, SS).mean(axis=(1, 3)) / 255.0
+    F = a >= 0.42
+    O1 = dilate(F)
+    X = np.zeros_like(F)
+    for k in range(1, ext + 1):
+        X |= shifted(O1, k, k)
+    X &= ~O1
+    out = np.zeros((H, W), dtype=np.int32)
+    if H >= 22:
+        allm = O1 | X
+        out[dilate(allm) & ~allm] = OVL
+    out[X] = DIM
+    out[O1] = OVL
+    face = np.where(np.arange(H)[:, None] < 1 + cap * 0.55, BRI, MID) * np.ones((1, W), dtype=np.int32)
+    out[F] = face[F]
+    cols = np.nonzero(out.any(axis=0))[0]
+    out = out[:, :(cols[-1] + 1) if len(cols) else 1]
+    return out, adv
+
+def raw_title_glyph(ch):
+    def f(idx):
+        if ch == " ":
+            return np.zeros((SIZES[idx], 1), dtype=np.int32)
+        return title_text(ch, SIZES[idx])[0]
+    return f
+
+def raw_emc2(idx):
+    w, h = sprite_dims(2.7, idx)
+    H = max(6, h + 2)
+    while True:
+        img, _ = title_text("E=MC\u00b2", H)
+        if img.shape[1] <= w or H <= 6:
+            break
+        H -= 1
+    out = np.zeros((max(h, img.shape[0]), max(w, img.shape[1])), dtype=np.int32)
+    y0 = (out.shape[0] - img.shape[0]) // 2
+    x0 = (out.shape[1] - img.shape[1]) // 2
+    out[y0:y0 + img.shape[0], x0:x0 + img.shape[1]] = img
+    return out
+
+# (name, draw function or ("raw", f(idx)), aspect w/h, size indices to generate)
 ALL = list(range(16))
-GLYPH_SIZES = list(range(4, 13))
 OBJECTS = [
     ("EYE", draw_eye, 1.55, ALL),
     ("CLOCK", draw_clock, 1.0, ALL),
-    ("EMC2", draw_emc2, 2.7, ALL),
+    ("EMC2", ("raw", raw_emc2), 2.7, ALL),
     ("KEY", draw_keyside, 2.3, ALL),
     ("BOW0", make_draw_bow(0), 1.0, [8, 9, 10, 11]),
     ("BOW1", make_draw_bow(30), 1.0, [8, 9, 10, 11]),
@@ -410,8 +463,82 @@ OBJECTS = [
     ("RINGHOT", make_draw_ring(BRI), 1.0, [9, 10, 11, 12]),
     ("ARROW", draw_arrow, 1.0, [3, 4, 5, 6]),
 ]
-for ch in "5DZONETH123":
-    OBJECTS.append(("G_" + ch, make_draw_glyph(ch), 1.0, GLYPH_SIZES))
+SPR_T0 = len(OBJECTS)
+for ch in TCHARS:
+    OBJECTS.append(("T_" + TNAMES.get(ch, ch), ("raw", raw_title_glyph(ch)), 1.0,
+                    T_BIG_SIZES if ch in T_BIG else T_SIZES))
+
+# ---------------------------------------------------------------------------
+# crawl font (Inter Bold): run-length glyphs at cap heights 2..10 for the
+# perspective text crawl.  Glyph record: [yoff][nrows] then, per row,
+# (x, len) pairs ending in 0xFF.  x is relative to one pixel left of the pen.
+CR_CAPS = list(range(2, 11))
+CR_CHARS = [chr(c) for c in range(32, 127)]
+def cr_box(cap):
+    asc = cap + 1                                   # one row above the caps for b, d, l
+    return asc, asc + int(math.ceil(cap * 0.3))     # baseline row, line-box height
+
+def crawl_glyph(ch, cap):
+    base, LH = cr_box(cap)
+    fs = cap / 0.727                                # Inter cap height = 0.727 em
+    if cap <= 6:                                    # hinted 1-bit rendering for tiny sizes
+        f = ImageFont.truetype(CRAWL_FONT, max(4, int(round(fs))))
+        adv = int(round(f.getlength(ch)))
+        W = adv + 4
+        im = Image.new("1", (W, LH), 0)
+        d = ImageDraw.Draw(im)
+        d.fontmode = "1"
+        d.text((1, base), ch, font=f, fill=1, anchor="ls")
+        bm = np.array(im).astype(bool)
+    else:
+        S8 = 8
+        f = ImageFont.truetype(CRAWL_FONT, int(round(fs * S8)))
+        adv = int(round(f.getlength(ch) / S8))
+        W = adv + 4
+        im = Image.new("L", (W * S8, LH * S8), 0)
+        d = ImageDraw.Draw(im)
+        d.text((S8, base * S8), ch, font=f, fill=255, anchor="ls")
+        bm = np.array(im).reshape(LH, S8, W, S8).mean(axis=(1, 3)) >= 0.40 * 255
+    rows = np.nonzero(bm.any(axis=1))[0]
+    if len(rows) == 0:
+        return bytes([0, 0]), adv, bm
+    r0, r1 = rows[0], rows[-1] + 1
+    out = bytearray([r0, r1 - r0])
+    for y in range(r0, r1):
+        x = 0
+        while x < W:
+            if not bm[y, x]:
+                x += 1
+                continue
+            x1 = x
+            while x1 < W and bm[y, x1]:
+                x1 += 1
+            out += bytes([x, x1 - x])
+            x = x1
+        out.append(0xFF)
+    return bytes(out), adv, bm
+
+# crawl plane: line top y, size, disparity and shade for each distance u.
+# Letters shrink as D/(D+u); the line spacing on screen shrinks the same way
+# (y = 192 - K ln((D+u)/D)), so lines never overlap as they recede.
+CR_D = 60.0           # perspective distance (u units)
+CR_K = 100.0          # vertical scale of the plane
+CR_PITCH = 10         # u between lines
+CR_CAPMAX = 10        # cap height at the bottom edge
+CR_DNEAR, CR_DFAR = 4.0, -6.0
+def crawl_tables():
+    ty, ts, tl, tr, tsh = [], [], [], [], []
+    for u in range(256):
+        sc = CR_D / (CR_D + u)
+        y = int(round(192 - CR_K * math.log((CR_D + u) / CR_D)))
+        cap = CR_CAPMAX * sc
+        sz = 0xFF if cap < 2.5 else min(int(round(cap)) - CR_CAPS[0], len(CR_CAPS) - 1)
+        d = CR_DFAR + (CR_DNEAR - CR_DFAR) * sc
+        dl = int(math.floor(d / 2 + 0.5))
+        dr = dl - int(round(d))
+        ty.append(max(0, min(255, y))); ts.append(sz); tl.append(dl & 255); tr.append(dr & 255)
+        tsh.append((BRI if sc >= 0.5 else MID if sc >= 0.33 else DIM) * 0x11)
+    return bytes(ty + ts + tl + tr + tsh)
 
 def sprite_dims(aspect, idx):
     m = SIZES[idx]
@@ -468,23 +595,27 @@ def main():
     SPRITE_PAGES = list(range(16, 32)) + list(range(74, 96))
     pages = []          # list of bytearrays
     table = bytearray()
-    names = []
     sheet_imgs = []
     cur = bytearray()
+    shapes = {}
     for (name, fn, aspect, idxs) in OBJECTS:
-        names.append(name)
         entries = {}
         for idx in idxs:
-            w, h = sprite_dims(aspect, idx)
-            img, d = ss_canvas(w, h)
-            fn(d, w, h)
-            shade = downsample(img, w, h)
+            if isinstance(fn, tuple):
+                shade = fn[1](idx)
+                h, w = shade.shape
+            else:
+                w, h = sprite_dims(aspect, idx)
+                img, d = ss_canvas(w, h)
+                fn(d, w, h)
+                shade = downsample(img, w, h)
+            shapes[(name, idx)] = shade
             data = encode_sprite(shade)
             if len(cur) + len(data) > 8192:
                 pages.append(cur); cur = bytearray()
             entries[idx] = (len(pages), 0x2000 + len(cur), w, h)
             cur += data
-            if idx == max(idxs):
+            if idx == max(idxs) and not name.startswith("T_"):
                 sheet_imgs.append((name, shade))
         for idx in range(16):
             near = min(idxs, key=lambda k: abs(k - idx))
@@ -492,23 +623,100 @@ def main():
             table += struct.pack("<BHBB", SPRITE_PAGES[pg], addr, w, h)
     if cur:
         pages.append(cur)
+    n_spr_pages = len(pages)
+
+    # title font advances: tadv[glyph*16 + size]
+    tadv = bytearray()
+    tmetrics = {}
+    for gi, ch in enumerate(TCHARS):
+        idxs = T_BIG_SIZES if ch in T_BIG else T_SIZES
+        row = []
+        for idx in range(16):
+            near = min(idxs, key=lambda k: abs(k - idx))
+            a = title_text(ch, SIZES[near])[1] if ch != " " else SIZES[near] * 0.26
+            row.append(int(round(a)))
+        tadv += bytes(row)
+        tmetrics[ch] = row
+
+    # crawl font, in pages of its own after the sprites
+    cdir, cadv, cmetrics = bytearray(), bytearray(), []
+    ccur = bytearray()
+    cpages = []
+    crawl_bms = {}
+    for si, cap in enumerate(CR_CAPS):
+        row = []
+        for ch in CR_CHARS:
+            data, adv, bm = crawl_glyph(ch, cap)
+            crawl_bms[(ch, cap)] = bm
+            if len(ccur) + len(data) > 8192:
+                cpages.append(ccur); ccur = bytearray()
+            pg = SPRITE_PAGES[n_spr_pages + len(cpages)]
+            cdir += struct.pack("<BH", pg, 0x2000 + len(ccur))
+            ccur += data
+            cadv.append(adv)
+            row.append(adv)
+        cmetrics.append(row)
+    if ccur:
+        cpages.append(ccur)
+    pages += cpages
     if len(pages) > len(SPRITE_PAGES):
         sys.exit("too many sprite pages: %d" % len(pages))
     with open(os.path.join(OUT, "sprites.bin"), "wb") as f:
         for p in pages:
             f.write(bytes(p) + bytes(8192 - len(p)))
+    with open(os.path.join(OUT, "crawl_dir.bin"), "wb") as f:
+        f.write(cdir)
+    with open(os.path.join(OUT, "crawl_adv.bin"), "wb") as f:
+        f.write(cadv)
+    ctab = crawl_tables()
+    with open(os.path.join(OUT, "crawl_tab.bin"), "wb") as f:
+        f.write(ctab)
+    with open(os.path.join(OUT, "tadv.bin"), "wb") as f:
+        f.write(tadv)
+    cr_umax = ctab[256:512].index(0xFF)
+    json.dump({"sizes": SIZES, "tchars": TCHARS, "tadv": tmetrics, "crawl_caps": CR_CAPS,
+               "crawl_adv": cmetrics, "crawl_umax": cr_umax, "crawl_pitch": CR_PITCH},
+              open(os.path.join(OUT, "metrics.json"), "w"), ensure_ascii=False)
 
     # sprite contact sheet (preview, stereo-free)
-    lev = {0: (0, 0, 40), 11: (0, 0, 0), 13: (70, 70, 70), 14: (140, 140, 140), 15: (255, 255, 255)}
+    lev = {0: (0, 0, 40), 11: (0, 0, 0), 12: (0, 0, 0), 13: (70, 70, 70), 14: (140, 140, 140), 15: (255, 255, 255)}
+    def to_img(a):
+        im = Image.new("RGB", (a.shape[1], a.shape[0]))
+        im.putdata([lev.get(int(v), (255, 0, 255)) for v in a.flatten()])
+        return im
     tw = sum(s.shape[1] + 4 for _, s in sheet_imgs)
     th = max(s.shape[0] for _, s in sheet_imgs)
     cs = Image.new("RGB", (tw, th), (0, 0, 60))
     x = 0
     for _, s in sheet_imgs:
-        im = Image.new("RGB", (s.shape[1], s.shape[0]))
-        im.putdata([lev.get(int(v), (255, 0, 255)) for v in s.flatten()])
-        cs.paste(im, (x, 0)); x += s.shape[1] + 4
+        cs.paste(to_img(s), (x, 0)); x += s.shape[1] + 4
     cs.resize((tw * 3, th * 3), Image.NEAREST).save(os.path.join(OUT, "preview_sprites.png"))
+    # title font and crawl font samples
+    rows = [title_text("5D ZONE", SIZES[12])[0], title_text("SEASON FOUR: THE KEY", SIZES[9])[0],
+            title_text("E = MC\u00b2  (1, 2 OR 3?)", SIZES[6])[0], title_text("PRESS SPACE TO ENTER", SIZES[4])[0]]
+    sw, sh = max(r.shape[1] for r in rows) + 8, sum(r.shape[0] + 4 for r in rows) + 4
+    ts = Image.new("RGB", (sw, sh), (0, 0, 60)); y = 4
+    for r in rows:
+        ts.paste(to_img(r), (4, y)); y += r.shape[0] + 4
+    ts.resize((sw * 3, sh * 3), Image.NEAREST).save(os.path.join(OUT, "preview_titlefont.png"))
+    sample = "Picture, if you will, a small black computer."
+    crows = []
+    for cap in reversed(CR_CAPS):
+        bms = [crawl_bms[(ch, cap)] for ch in sample]
+        advs = [cmetrics[CR_CAPS.index(cap)][ord(ch) - 32] for ch in sample]
+        wtot = sum(advs) + 4
+        lh = bms[0].shape[0]
+        a = np.zeros((lh, wtot), dtype=np.int32); px = 0
+        for bm, ad in zip(bms, advs):
+            ww = min(bm.shape[1], wtot - px)
+            a[:, px:px + ww][bm[:, :ww]] = BRI
+            px += ad
+        crows.append(a)
+    sw, sh = max(r.shape[1] for r in crows) + 8, sum(r.shape[0] + 3 for r in crows) + 4
+    ts = Image.new("RGB", (sw, sh), (0, 0, 60)); y = 4
+    for r in crows:
+        ts.paste(to_img(r), (4, y)); y += r.shape[0] + 3
+    ts.resize((sw * 3, sh * 3), Image.NEAREST).save(os.path.join(OUT, "preview_crawlfont.png"))
 
     # font
     fontbin = bytes(b for g in FONT for b in g)
@@ -529,6 +737,15 @@ def main():
     for i, (name, _, _, _) in enumerate(OBJECTS):
         lines.append("SPR_%s equ %d" % (name, i))
     lines.append("NUM_SPRITES equ %d" % len(OBJECTS))
+    lines.append("SPR_T0 equ %d" % SPR_T0)
+    for gi, ch in enumerate(TCHARS):
+        lines.append("TG_%s equ %d" % (TNAMES.get(ch, ch), gi))
+    lines.append("NUM_TG equ %d" % len(TCHARS))
+    lines.append("CR_NS equ %d" % len(CR_CAPS))
+    lines.append("CR_PITCH equ %d" % CR_PITCH)
+    lines.append("CR_UMAX equ %d" % cr_umax)
+    lines.append("t_hgt: db %s" % ",".join(str(v) for v in SIZES))
+    lines.append("cr_lh: db %s" % ",".join(str(cr_box(c)[1]) for c in CR_CAPS))
     for i, (name, _) in enumerate(BACKDROPS):
         lines.append("BD_%s equ %d" % (name, i))
     lines.append("NUM_BACKDROPS equ %d" % len(BACKDROPS))
@@ -553,7 +770,8 @@ def main():
         f.write("\n".join(lines[lines.index("; ---- backdrop pages (6 x 8K each, from page 50) ----"):]) + "\n")
     with open(os.path.join(OUT, "assets.inc"), "w") as f:
         f.write("\n".join(lines[:lines.index("; ---- backdrop pages (6 x 8K each, from page 50) ----")]) + "\n")
-    print("sprites: %d objects, %d pages (%d bytes)" % (len(OBJECTS), len(pages), sum(len(p) for p in pages)))
+    print("sprites: %d objects, %d sprite pages + %d crawl-font pages (%d bytes)" % (
+        len(OBJECTS), n_spr_pages, len(cpages), sum(len(p) for p in pages)))
 
 if __name__ == "__main__":
     main()

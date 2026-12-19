@@ -490,6 +490,12 @@ draw_sprite_z:
         ld a,(hl)
         ld (spr_dr),a
 draw_sprite:
+        ld a,(spr_static)       ; static sprites go into the background
+        or a
+        ld a,(bufpg)
+        jr z,.bp
+        ld a,PG_BG
+.bp:    ld (sp_base),a
         ld a,(spr_id)
         ld l,a
         ld h,0
@@ -521,6 +527,15 @@ draw_sprite:
         inc hl
         ld a,(hl)
         ld (sp_h),a
+        ld a,(spr_tl)           ; top-left mode: no centring
+        or a
+        jr z,.centre
+        ld hl,(spr_y)
+        ld (sp_y0),hl
+        ld hl,(spr_x)
+        ld (sp_xb),hl
+        jr .eyes
+.centre:
         ld hl,(spr_y)
         ld a,(sp_h)
         srl a
@@ -537,7 +552,7 @@ draw_sprite:
         or a
         sbc hl,de
         ld (sp_xb),hl
-        ld a,(spr_dl)
+.eyes:  ld a,(spr_dl)
         call .eye_x
         ld a,0xF0
         ld (sp_mask),a
@@ -631,7 +646,10 @@ draw_sprite_eye:
         jr .dirty
 .yfit:  ld a,(sp_h)
         ld (sp_ch),a
-.dirty: ld a,(sp_cy)
+.dirty: ld a,(spr_static)
+        or a
+        jr nz,.nodirty
+        ld a,(sp_cy)
         ld d,a
         ld a,(sp_cx)
         ld e,a
@@ -640,6 +658,7 @@ draw_sprite_eye:
         ld a,(sp_cw)
         ld c,a
         call add_dirty
+.nodirty:
         ; ---- draw rows
         ld a,(sp_page)
         nextreg NR_MMU1,a
@@ -667,7 +686,7 @@ draw_sprite_eye:
         jr z,.m
         ld a,b
         ld (sp_lastpg),a
-        ld a,(bufpg)
+        ld a,(sp_base)
         add a,b
         nextreg NR_MMU0,a
 .m:     ld a,l

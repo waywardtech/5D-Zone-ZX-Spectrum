@@ -2,8 +2,9 @@
 """
 5D ZONE music & sound effects -- original compositions.
 
-Two AY-3-8912 chips via the Next's TurboSound:
-  ch0..2 = AY#1 A,B,C     ch3..5 = AY#2 A,B,C     (ch5 is reserved for SFX)
+Three AY-3-8912 chips via the Next's TurboSound:
+  ch0..2 = AY#1 A,B,C     ch3..5 = AY#2 A,B,C     ch6..8 = AY#3 A,B,C
+  ch0..4 music, ch5 main sound effects, ch6 teletype strikes, ch7 effect layer
 
 Stream bytes:
   0x00 dur          rest
@@ -57,6 +58,26 @@ instr("sfx_clunk", 3, [15, 13, 10, 7, 4, 2, 0], slide=20, noise=14)
 instr("sfx_creak", 1, [6, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0], vib=6, vspeed=40, slide=-3)
 instr("sfx_whiff", 2, [5, 8, 6, 3, 1, 0], noise=12)
 instr("sfx_zap",   1, [15, 15, 14, 14, 13, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], slide=-14)
+# teletype: a soft daisy-wheel tick, then a faint pitched ring from the petal
+instr("tt_hit",    2, [6, 2], noise=2)
+instr("tt_ping",   1, [4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0])
+instr("tt_ratchet", 2, [7, 3, 0], noise=9)
+instr("tt_thunk",  3, [8, 6, 3, 1, 0], slide=8, noise=20)
+instr("tt_bell",   1, [7, 7, 6, 6, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0])
+# selections, hovers and hits
+instr("sfx_glide", 1, [12, 12, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], vib=2, vspeed=20, slide=-6)
+instr("sfx_shim",  1, [3, 6, 8, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], vib=6, vspeed=36, slide=-2)
+instr("sfx_blip",  1, [11, 10, 8, 6, 4, 2, 0], slide=10)
+instr("sfx_rise",  1, [6, 8, 10, 11, 12, 12, 12, 12, 12, 11, 11, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], vib=4, vspeed=24, slide=-9)
+instr("sfx_alarm", 1, [13, 12, 12, 11])
+instr("sfx_crack", 2, [13, 2, 11, 1, 12, 0, 9, 3, 10, 0, 7, 1, 6, 0, 4, 0, 2, 0], noise=4)
+instr("sfx_ping",  1, [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0])
+instr("sfx_scrape", 3, [9, 10, 10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0], slide=5, noise=3)
+instr("sfx_ratchet", 3, [13, 8, 4, 1, 0], slide=-30, noise=1)
+instr("sfx_stamp", 3, [15, 14, 12, 10, 8, 6, 4, 3, 2, 1, 0], slide=12, noise=18)
+instr("sfx_gong",  1, [15, 14, 14, 13, 13, 12, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 8,
+                       7, 7, 7, 7, 6, 6, 6, 6, 5, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0],
+      vib=2, vspeed=5)
 
 class Stream:
     def __init__(self):
@@ -150,7 +171,9 @@ def clockwork():
 
 SONGS = [theme(), clockwork()]
 
-# ------------------------------------------------------------------ sfx (channel 5)
+# ------------------------------------------------------------------ sound effects
+# Any effect can be played on ch5 (sfx_req), ch6 (sfx2_req) or ch7 (sfx3_req).
+TT_NOTES = ["E5", "G5", "A5", "B5", "D6", "E6", "G6", "A6"]     # E minor pentatonic petals
 SFX = [
     ("CLICK", Stream().i("sfx_click").n("C6", 3).end()),
     ("WHOOSH", Stream().i("sfx_whoosh").n("C6", 20).end()),
@@ -160,6 +183,29 @@ SFX = [
     ("CREAK", Stream().i("sfx_creak").n("A3", 40).end()),
     ("WHIFF", Stream().i("sfx_whiff").n("C6", 6).end()),
     ("ZAP", Stream().i("sfx_zap").n("C4", 20).end()),
+]
+for k, nm in enumerate(TT_NOTES):        # one strike per daisy-wheel petal
+    SFX.append(("STRIKE%d" % k, Stream().i("tt_hit").n("C6", 1).i("tt_ping").n(nm, 10).end()))
+SFX += [
+    ("FEED", Stream().i("tt_thunk").n("A2", 3).i("tt_ratchet").n("C6", 2).r(1).n("C6", 2).r(1).n("C6", 2).end()),
+    ("TTBELL", Stream().i("tt_bell").n("E6", 20).end()),
+    ("SEL1", Stream().i("sfx_bell").n("G5", 3).n("C6", 3).n("E6", 3).n("G6", 10).end()),
+    ("SEL2", Stream().i("sfx_glide").n("A4", 16).end()),
+    ("SEL3", Stream().i("sfx_stamp").n("E2", 4).i("sfx_bell").seq("B5 E6 G6", 3).n("B6", 10).end()),
+    ("HOV_EYE", Stream().i("sfx_shim").n("B5", 14).end()),
+    ("HOV_CLOCK", Stream().i("tick").n("C6", 4).i("tock").n("C6", 6).end()),
+    ("HOV_EMC", Stream().i("sfx_blip").n("E6", 3).n("B5", 5).end()),
+    ("SEIZE_EYE", Stream().i("sfx_rise").n("E4", 24).i("sfx_bell").n("B5", 3).n("E6", 12).end()),
+    ("SEIZE_CLOCK", Stream().i("sfx_alarm").seq(" ".join(["C6", "D6"] * 9), 2).i("sfx_bell").n("C6", 10).end()),
+    ("SEIZE_EMC", Stream().i("sfx_zap").n("C4", 10).i("sfx_crack").n("C6", 18).end()),
+    ("GLOW", Stream().i("sfx_ping").n("G6", 10).end()),
+    ("ALIGN", Stream().i("sfx_ping").n("B6", 3).n("E7", 6).end()),
+    ("INSERT", Stream().i("sfx_scrape").n("E4", 12).i("sfx_clunk").n("E3", 8).end()),
+    ("RATCHET", Stream().i("sfx_ratchet").n("C6", 5).end()),
+    ("UNLOCK", Stream().i("sfx_clunk").n("C3", 6).i("sfx_bell").seq("E6 G#6", 3).n("B6", 14).end()),
+    ("STAMP", Stream().i("sfx_stamp").n("A1", 12).end()),
+    ("GONG", Stream().i("sfx_gong").n("E3", 70).end()),
+    ("CATCH", Stream().i("sfx_clunk").n("E4", 3).i("sfx_bell").seq("E5 G#5 B5", 3).n("E6", 14).end()),
 ]
 
 def main():

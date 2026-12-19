@@ -44,7 +44,7 @@ keygame_run:
         ld hl,0xC000
         ld (kg_a3),hl
         ld hl,ui_catch
-        call print_page
+        call tx_rec
         ; time bar: 20 one-second blocks
         ld de,TB_Y*256+TB_X
         ld bc,6*256+160
@@ -111,7 +111,7 @@ keygame_run:
         ret
 
 .caught:
-        ld a,SFX_CHIME
+        ld a,SFX_CATCH
         ld (sfx_req),a
         ld a,(kg_secs)
         ld c,0
@@ -130,7 +130,7 @@ keygame_run:
         call clear_rect
         ; ---------------------------------------------------------- lock
         ld hl,ui_lock
-        call print_page
+        call tx_rec
         call draw_door
         xor a
         ld (kg_ins),a
@@ -147,7 +147,7 @@ keygame_run:
         call clear_rect
         ; ---------------------------------------------------------- turn
         ld hl,ui_turn
-        call print_page
+        call tx_rec
         xor a
         ld (kg_turn),a
         ld hl,kg_turn_hook
@@ -162,11 +162,13 @@ keygame_run:
         ld b,a
         and 15
         jr nz,.tq
-        ld a,SFX_CLICK
+        ld a,SFX_RATCHET
         ld (sfx_req),a
 .tq:    ld a,b
         cp 63
         jr c,.tn
+        ld a,SFX_UNLOCK
+        ld (sfx3_req),a
         ; ---------------------------------------------------------- open
         ld hl,0
         ld (frame_hook),hl
@@ -174,7 +176,7 @@ keygame_run:
         ld bc,20*256
         call clear_rect
         ld hl,ui_through
-        call print_page
+        call tx_rec
         ld a,SFX_CREAK
         ld (sfx_req),a
         ld a,(star_speed)
@@ -330,8 +332,15 @@ kg_catch_hook:
         ld a,0
         jr nc,.hs
         inc a
-.hs:    ld (kg_hot),a
-        ; grab?
+.hs:    ld hl,kg_hot            ; starts to glow: a shimmer
+        cp (hl)
+        ld (hl),a
+        jr z,.same
+        or a
+        jr z,.same
+        ld a,SFX_GLOW
+        ld (sfx3_req),a
+.same:  ; grab?
         ld a,(keys_new)
         and K_FIRE
         jr z,.draw
@@ -447,7 +456,16 @@ kg_lock_hook:
         jr nc,.al
         inc c
 .al:    ld a,c
-        ld (kg_hot),a
+        ld hl,kg_hot            ; lined up with the keyhole: a tick
+        cp (hl)
+        ld (hl),a
+        jr z,.same
+        or a
+        jr z,.same
+        ld a,SFX_ALIGN
+        ld (sfx3_req),a
+.same:  ld a,(kg_hot)
+        ld c,a
         ld a,(keys_new)
         and K_FIRE
         jr z,.dr
@@ -459,6 +477,8 @@ kg_lock_hook:
         jr .dr
 .go:    ld a,1
         ld (kg_ins),a
+        ld a,SFX_INSERT
+        ld (sfx_req),a
         ld a,LOCK_X
         ld (kg_hx),a
         ld a,LOCK_Y

@@ -58,11 +58,19 @@ function playRoute(r) {
         } else if (h === S.kg_turn_hook) {
             if (kgShot === 2) { snap("turn"); kgShot = 3; }
             m.key("p", true); m.run(1);
+        } else if (h === S.cw_hook) {
+            // the crawl: hold SPACE to speed it up (snap it on the way)
+            if (m.peek16("cw_scroll") >> 8 === 60 && OUT) snap("crawl");
+            m.key(" ", true); m.run(1);
+        } else if (h === S.tc_hook) {
+            m.releaseAll(); m.run(1);
+            if (m.peek16("tc_sp") === S.tc_steps + 12) snap("titlecard");
         } else if (h === S.end_hook) {
             m.releaseAll();
             m.run(70); snap("ending");
             ended = m.peek("found_count");
-            m.tap(" "); m.until(() => hook() !== S.end_hook); m.run(10);
+            for (let k = 0; k < 40 && hook() === S.end_hook; k++) { m.tap(" "); m.run(5); }
+            m.until(() => hook() !== S.end_hook); m.run(10);
         } else {
             // text, title cards and the title screen: keep pressing SPACE
             m.releaseAll();

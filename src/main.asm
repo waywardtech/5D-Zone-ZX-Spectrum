@@ -112,6 +112,10 @@ dr_tab:     equ tables+768
 shade_tab:  equ tables+1024
 sin_tab:    equ tables+1280
         INCBIN "../build/tables.bin"
+tadv:       INCBIN "../build/tadv.bin"          ; title font advances [glyph*16 + size]
+crawl_dir:  INCBIN "../build/crawl_dir.bin"     ; crawl glyphs: page, address [size*95 + char]
+crawl_adv:  INCBIN "../build/crawl_adv.bin"     ; crawl advances [size*95 + char]
+crawl_tab:  INCBIN "../build/crawl_tab.bin"     ; crawl plane: y, size, dl, dr, shade per u
 
         INCLUDE "vars.asm"
 code_end:

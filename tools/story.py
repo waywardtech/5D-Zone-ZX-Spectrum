@@ -6,25 +6,29 @@ All narration here is original writing, in the spirit of late-night anthology
 television.  The script compiles to a tiny bytecode that the Z80 story VM runs
 (see src/story_vm.asm).  It lives in 16K bank 6, mapped at 0x4000-0x7FFF.
 """
-import os, sys, textwrap
+import os, sys, json, textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build")
 
 # ----------------------------------------------------------------- opcodes
 OP = dict(RESTART=0, TEXT=1, CHOICE=2, FLY=3, KEYGAME=4, ENDING=5, GOTO=6, BACKDROP=7,
-          SPIRAL=8, STARS=9, TITLECARD=10, SETVAR=11, WAIT=12, MUSIC=13, SFX=14, TITLE=15)
+          SPIRAL=8, STARS=9, TITLECARD=10, SETVAR=11, WAIT=12, MUSIC=13, SFX=14, TITLE=15,
+          CRAWL=16)
 BACKDROPS = dict(VORTEX=0, TUNNEL=1, FLOOR=2, GALAXY=3)
 SFX = dict(CLICK=1, WHOOSH=2, SELECT=3, CHIME=4, CLUNK=5, CREAK=6, WHIFF=7, ZAP=8)
 VAR_DIFFICULTY = 0
 
-MAXCOL = 30          # characters per narration line
-MAXLINES = 8         # lines per page
-LINE_H = 12
+MAXCOL = 30          # characters per teletype line (8x8 font)
+TT_MAX = 8           # teletype lines on screen at once
+
+# font metrics written by gen_assets.py
+M = json.load(open(os.path.join(OUT, "metrics.json"), encoding="utf-8"))
+TCHARS = M["tchars"]
+CR_CAPS = M["crawl_caps"]
+CRAWL_MAXW = 216     # pixels, at the largest crawl size
 
 def enc_char(c):
-    if c == "²": return 0x80
-    if c == "³": return 0x84
     o = ord(c)
     if o < 32 or o > 127:
         raise ValueError("bad char %r" % c)
@@ -45,27 +49,58 @@ def enc_line(s):
         elif c in ".!?" and nxt in " |":
             out.append(2)
         i += 1
-    if s and s[-1] in ".!?":
-        pass
     return out
 
 def vislen(s):
     return len(s.replace("|", ""))
 
-def layout_page(lines, bottom=178):
-    n = len(lines)
-    if n > MAXLINES:
-        raise ValueError("page too long (%d lines): %r" % (n, lines))
-    width = max(vislen(l) for l in lines)
-    x0 = (256 - 8 * width) // 2
-    rows = []
-    for i, l in enumerate(lines):
-        y = bottom - (n - 1 - i) * LINE_H
-        rows.append((x0, y, l))
-    return rows
-
 def wrap(par):
     return textwrap.wrap(" ".join(par.split()), MAXCOL)
+
+# ---- comic caption title text (Bangers glyph sprites)
+def tglyphs(text):
+    out = []
+    for c in text.upper():
+        if c not in TCHARS:
+            raise ValueError("no title glyph for %r in %r" % (c, text))
+        out.append(TCHARS.index(c))
+    return out
+
+def twidth(text, size):
+    return sum(M["tadv"][c][size] for c in text.upper())
+
+def tstring(text):
+    g = tglyphs(text)
+    return "db %d,%s" % (len(g), ",".join(map(str, g)))
+
+def trecord(text, y, size, disp, maxw=250):
+    if twidth(text, size) > maxw:
+        raise ValueError("title text too wide at size %d: %r (%d px)" % (size, text, twidth(text, size)))
+    return "db %d,%d,%d\n    %s" % (y, size, disp & 255, tstring(text))
+
+def fit_size(text, sizes, maxw):
+    for sz in sizes:
+        if twidth(text, sz) <= maxw:
+            return sz
+    raise ValueError("title text does not fit: %r" % text)
+
+# ---- crawl (Inter Bold, perspective plane)
+def crawl_width(line):
+    adv = M["crawl_adv"][len(CR_CAPS) - 1]
+    return sum(adv[ord(c) - 32] for c in line)
+
+def crawl_wrap(par):
+    words = " ".join(par.replace("|", "").split()).split(" ")
+    lines, cur = [], ""
+    for w in words:
+        t = (cur + " " + w) if cur else w
+        if crawl_width(t) <= CRAWL_MAXW:
+            cur = t
+        else:
+            lines.append(cur); cur = w
+    if cur:
+        lines.append(cur)
+    return lines
 
 class Story:
     def __init__(self):
@@ -81,60 +116,70 @@ class Story:
 
     # -- emit helpers
     def b(self, *vals):
-        for v in vals: self.code.append(("b", v))
+        for v in vals: self.code.append(("b", v & 255))
     def w(self, label):
         self.code.append(("w", label))
     def label(self, name):
         self.code.append(("l", name))
 
-    # -- text blocks
-    def page_block(self, pages):
-        """pages = list of list-of-(x,y,text)."""
+    def put(self, lines):
         lab = self.lab()
-        out = [lab + ":"]
-        for rows in pages:
-            out.append("    db %d" % len(rows))
-            for (x, y, t) in rows:
-                bs = enc_line(t)
-                out.append("    db %d,%d,%d,%s,0" % (x, y, vislen(t), ",".join(str(v) for v in bs)))
-                self.textbytes += len(bs) + 4
-        out.append("    db 0")
-        self.data += out
+        self.data += [lab + ":"] + ["    " + l for l in lines]
         return lab
 
-    def paragraphs_to_pages(self, paras):
-        pages = []
+    # -- teletype block: { [nlines] { [x][vislen] bytes 0 } }* 0, lines centred
+    def tt_block(self, paras):
+        out = []
         for p in paras:
             ls = wrap(p)
-            pages.append(layout_page(ls))
-        return pages
+            if len(ls) > TT_MAX - 1:
+                raise ValueError("paragraph too long for the teletype (%d lines): %r" % (len(ls), p))
+            out.append("db %d" % len(ls))
+            for l in ls:
+                bs = enc_line(l)
+                x = (256 - 8 * vislen(l)) // 2
+                out.append("db %d,%d,%s,0" % (x, vislen(l), ",".join(map(str, bs))))
+                self.textbytes += len(bs) + 3
+        out.append("db 0")
+        return self.put(out)
 
     # -- script commands
     def text(self, *paras):
-        lab = self.page_block(self.paragraphs_to_pages(paras))
-        self.b(OP["TEXT"]); self.w(lab)
+        self.b(OP["TEXT"]); self.w(self.tt_block(paras))
+
+    def crawl(self, *paras):
+        lines = []
+        for k, p in enumerate(paras):
+            if k:
+                lines.append("")
+            lines += crawl_wrap(p)
+        if len(lines) > 64:
+            raise ValueError("crawl too long")
+        out = ["db %d" % len(lines)]
+        for l in lines:
+            for c in l:
+                enc_char(c)
+            out.append("db %d%s" % (len(l), "".join(",%d" % ord(c) for c in l)))
+            self.textbytes += len(l) + 1
+        self.b(OP["CRAWL"]); self.w(self.put(out))
 
     def choice(self, prompt, options):
         """options: list of (text, target)"""
         paras = prompt if isinstance(prompt, (list, tuple)) else [prompt]
-        pages = self.paragraphs_to_pages(paras[:-1])
-        last = wrap(paras[-1])
-        opt_lines = ["   " + t for (t, _) in options]
-        lines = last + [""] + opt_lines
-        rows = layout_page(lines)
-        rows = [r for r in rows if r[2] != ""]
-        pages.append(rows)
-        lab = self.page_block(pages)
-        self.b(OP["CHOICE"]); self.w(lab); self.b(len(options))
-        opt_rows = rows[-len(options):]
-        for (x, y, t), (_, target) in zip(opt_rows, options):
-            self.b(x + 12, y + 3); self.w(target)
+        tt = self.tt_block(paras)
+        n = len(options)
+        ys = {2: [32, 62], 3: [22, 47, 72]}[n]
+        self.b(OP["CHOICE"]); self.w(tt); self.b(n)
+        for (t, target), y in zip(options, ys):
+            sz = fit_size(t, [6, 5, 4], 228)
+            rec = self.put([trecord(t, y, sz, 3)])
+            self.w(target); self.w(rec)
 
     def fly(self, items):
         self.b(OP["FLY"], len(items))
         for (obj, label, target) in items:
-            lab = self.page_block([[((256 - 8 * vislen(label)) // 2, 178, label)]])
-            self.b(obj); self.w(lab); self.w(target)
+            rec = self.put([trecord(label, 164, 6, 6)])
+            self.b(obj); self.w(rec); self.w(target)
 
     def keygame(self, fast, med, slow, fail):
         self.b(OP["KEYGAME"]); self.w(fast); self.w(med); self.w(slow); self.w(fail)
@@ -142,9 +187,9 @@ class Story:
     def ending(self, title):
         idx = len(self.endings)
         self.endings.append(title)
-        rows = [((256 - 8 * 11) // 2, 108, "Your story:"), ((256 - 8 * len(title)) // 2, 122, title)]
-        lab = self.page_block([rows])
-        self.b(OP["ENDING"], idx); self.w(lab)
+        sz = fit_size(title, [7, 6, 5], 244)
+        blk = self.put(["db 2", trecord("Your story:", 89, 5, 0), trecord(title, 108, sz, 4)])
+        self.b(OP["ENDING"], idx); self.w(blk)
 
     def goto(self, target):
         self.b(OP["GOTO"]); self.w(target)
@@ -159,14 +204,15 @@ class Story:
         self.b(OP["STARS"], speed)
 
     def titlecard(self, *lines, hold=150):
-        # big text: 16 px per char, centred, stacked around y=60
-        rows = []
         n = len(lines)
-        for i, l in enumerate(lines):
-            if len(l) > 15: raise ValueError("titlecard line too long: " + l)
-            rows.append(((256 - 16 * len(l)) // 2, 44 + i * 24 - (n - 1) * 6, l))
-        lab = self.page_block([rows])
-        self.b(OP["TITLECARD"]); self.w(lab); self.b(hold)
+        ycs = {1: [58], 2: [41, 75]}[n]
+        out = ["db %d" % n]
+        for l, yc in zip(lines, ycs):
+            if twidth(l, 9) > 250:
+                raise ValueError("titlecard line too wide: " + l)
+            out.append("db %d" % yc)
+            out.append(tstring(l))
+        self.b(OP["TITLECARD"]); self.w(self.put(out)); self.b(hold)
 
     def setvar(self, var, val):
         self.b(OP["SETVAR"], var, val)
@@ -219,11 +265,14 @@ S.backdrop("VORTEX")
 S.spiral(7, 48)
 S.stars(3)
 S.title()
-S.spiral(4, 32)
-S.text(
+S.spiral(3, 32)
+S.crawl(
     "Picture, if you will, a small black computer. It was wished into being by thousands of strangers, each of whom paid for a machine they had never seen.",
     "Tonight it sits on a desk somewhere in the United Kingdom, humming at twenty-eight megahertz, waiting for somebody to stare into its spiral.",
-    "You think you have loaded a game. | In a moment you will discover that the game has loaded you.",
+    "You think you have loaded a game. In a moment you will discover that the game has loaded you.",
+)
+S.spiral(4, 32)
+S.text(
     "The spiral is turning. Something is coming through. Choose carefully: you only get one dimension at a time.",
 )
 S.spiral(5, 64)
@@ -236,8 +285,8 @@ S.backdrop("FLOOR")
 S.spiral(6, 24)
 S.stars(1)
 S.titlecard("SEASON ONE", "THE EYE")
-S.spiral(4, 16)
-S.text(
+S.spiral(3, 16)
+S.crawl(
     "There is a dimension beyond the four you were promised at school. It is wider than the sky, and older than the first ghost story ever told around a fire.",
     "It lies somewhere between the things you can measure and the things you can only imagine. | You have just opened your eyes inside it.",
 )
@@ -302,8 +351,8 @@ S.backdrop("TUNNEL")
 S.spiral(6, 72)
 S.stars(4)
 S.titlecard("SEASON TWO", "THE CLOCK")
-S.spiral(4, 40)
-S.text(
+S.spiral(3, 40)
+S.crawl(
     "You are travelling now, though your chair has not moved an inch. The road is built of questions, and the scenery is built of you.",
     "Keep your hands inside the carriage and your ticket in your pocket. | Next stop: the 5D Zone.",
 )
@@ -400,10 +449,13 @@ S.backdrop("VORTEX")
 S.spiral(6, 56)
 S.stars(3)
 S.titlecard("SEASON FOUR", "THE KEY")
+S.spiral(3, 32)
+S.crawl(
+    "Somewhere ahead is a door that was never built, and somewhere in the dark is the one key that fits it.",
+    "Catch the key. Fit it. Turn it. Step through. Beyond is a room you have always known about and never entered.",
+)
 S.spiral(4, 32)
 S.text(
-    "Somewhere ahead is a door that was never built, and somewhere in the dark is the one key that fits it.",
-    "Catch the key. Fit it. Turn it. Step through. | Beyond is a room you have always known about and never entered.",
     "The key swoops in and out of the screen. Steer the ring with the arrow keys or Q A O P. Press SPACE when the key is as close to you as the ring. It glows when you are near.",
 )
 S.music(2)
@@ -454,30 +506,33 @@ S.text(
 )
 S.ending("THE ONE THAT GOT AWAY")
 
-# ---------------------------------------------------------------- UI strings
+# ---------------------------------------------------------------- UI captions
+# Every label in the game is comic caption text: [y][size][disparity] string
 UI = {}
-def ui(name, text, y=178, x=None):
-    if x is None:
-        x = (256 - 8 * vislen(text)) // 2
-    UI[name] = S.page_block([[(x, y, text)]])
+HINT_Y, HINT_SIZE = 2, 5
+def ui(name, text, y=HINT_Y, size=HINT_SIZE, disp=2):
+    UI[name] = S.put([trecord(text, y, size, disp, 248)])
 
-ui("ui_seize", "Seize one: press SPACE", y=8)
-ui("ui_choose2", "Press 1 or 2", y=8)
-ui("ui_choose3", "Press 1, 2 or 3", y=8)
-ui("ui_for", "for Ian", y=96)
-ui("ui_glasses", "Red over your LEFT eye", y=150)
-ui("ui_space", "Press SPACE to enter", y=176)
-ui("ui_catch", "Catch the key: SPACE", y=8)
-ui("ui_lock", "Steer it into the lock: SPACE", y=8)
-ui("ui_turn", "Now turn it: hold RIGHT", y=8)
-ui("ui_through", "Step through...", y=8)
-ui("ui_missed", "Missed! It is swinging back...", y=8)
-ui("ui_again", "Press SPACE to play again", y=176)
-ui("ui_found", "Stories found:    of %d" % 13, y=150)
+ui("ui_seize", "Seize one: press SPACE")
+ui("ui_choose2", "Press 1 or 2")
+ui("ui_choose3", "Press 1, 2 or 3")
+ui("ui_hurry", "Hold SPACE to speed up", disp=0)
+ui("ui_for", "for Ian", y=82, size=6, disp=5)
+ui("ui_glasses", "Red over your LEFT eye", y=136, size=5, disp=0)
+ui("ui_space", "Press SPACE to enter", y=162, size=5, disp=3)
+ui("ui_catch", "Catch the key: SPACE")
+ui("ui_lock", "Steer it into the lock: SPACE")
+ui("ui_turn", "Now turn it: hold RIGHT")
+ui("ui_through", "Step through...")
+ui("ui_again", "Press SPACE to play again", y=166, size=5, disp=3)
+UI["ui_found_pre"] = S.put([tstring("Stories found: ")])
+UI["ui_found_post"] = S.put([tstring(" of 13")])
+CONSTS = dict(UI_FOUND_SIZE=5, UI_FOUND_DISP=0, TI_FOUND_Y=109, EN_FOUND_Y=138)
 
 def main():
     asm = S.asm()
     asm += "\n" + "\n".join("%s equ %s" % (k, v) for k, v in UI.items()) + "\n"
+    asm += "\n".join("%s equ %s" % (k, v) for k, v in CONSTS.items()) + "\n"
     open(os.path.join(OUT, "story.asm"), "w").write(asm)
     assert len(S.endings) == 13, len(S.endings)
     print("story: %d endings, %d text bytes" % (len(S.endings), S.textbytes))

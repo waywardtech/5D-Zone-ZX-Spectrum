@@ -23,6 +23,7 @@ vm_loop:
 op_table:
         dw op_restart, op_text, op_choice, op_fly, op_keygame, op_ending, op_goto, op_backdrop
         dw op_spiral, op_stars, op_titlecard, op_setvar, op_wait, op_music, op_sfx, op_title
+        dw op_crawl
 
 op_restart:
         jp vm_restart

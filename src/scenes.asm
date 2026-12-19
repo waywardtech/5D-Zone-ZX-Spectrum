@@ -8,15 +8,17 @@
 op_title:
         push hl
         ld hl,ui_for
-        call print_page
+        call tx_rec
         ld hl,ui_glasses
-        call print_page
+        call tx_rec
         ld hl,ui_space
-        call print_page
+        call tx_rec
         ld a,(found_count)
         or a
-        call nz,show_found
-        xor a
+        jr z,.nf
+        ld d,TI_FOUND_Y
+        call show_found
+.nf:    xor a
         ld (ti_t),a
         ld (ti_in),a
         ld (ti_exit),a
@@ -29,8 +31,10 @@ op_title:
         ld a,(keys_new)
         and K_FIRE
         jr z,.w
-        ld a,SFX_WHOOSH
+        ld a,SFX_GONG
         ld (sfx_req),a
+        ld a,SFX_WHOOSH
+        ld (sfx3_req),a
         ld a,1
         ld (ti_exit),a
         ld b,26
@@ -42,7 +46,7 @@ op_title:
         jp vm_loop
 
 title_letters:
-        db SPR_G_5,38, SPR_G_D,72, SPR_G_Z,122, SPR_G_O,156, SPR_G_N,190, SPR_G_E,224
+        db SPR_T0+TG_5,32, SPR_T0+TG_D,68, SPR_T0+TG_Z,118, SPR_T0+TG_O,154, SPR_T0+TG_N,190, SPR_T0+TG_E,226
 
 title_hook:
         ld hl,ti_t
@@ -80,9 +84,9 @@ title_hook:
         add a,b
         add a,e
         call sin_a
-        ld e,80
+        ld e,32
         call smul8
-        add a,62
+        add a,42
         ld c,a
         ld a,(ti_in)
         ld b,a
@@ -113,37 +117,6 @@ title_hook:
         jr nz,.l
         ret
 
-; "Stories found: n of 13"
-show_found:
-        ld hl,ui_found
-        call print_page
-        ld a,(ui_found+1)
-        add a,15*8
-        ld e,a
-        ld a,(ui_found+2)
-        ld d,a
-        ld a,(found_count)
-        ; fall through
-; A = 0..99 at D=y E=x
-print_num:
-        ld c,'0'-1
-.t:     inc c
-        sub 10
-        jr nc,.t
-        add a,10+'0'
-        push af
-        ld a,c
-        cp '0'
-        jr z,.one
-        push de
-        call draw_char
-        pop de
-.one:   ld a,e                  ; units digit always in the second column
-        add a,8
-        ld e,a
-        pop af
-        jp draw_char
-
 ; A = ending index: remember it
 mark_found:
         ld b,a
@@ -172,10 +145,11 @@ mark_found:
         ret
 
 ;------------------------------------------------------------------------------
-; TITLECARD: big stereo text swoops out of the screen
+; TITLECARD: comic caption letters swoop out of the screen and land with a stamp
+; data: [dw block][hold]   block: [n] { [y centre] title string }
 ;------------------------------------------------------------------------------
-TC_TOP          equ 26
-TC_ROWS         equ 80
+TC_TOP          equ 16
+TC_ROWS         equ 84
 
 op_titlecard:
         ld e,(hl)
@@ -189,17 +163,28 @@ op_titlecard:
         ld (tc_page),de
         ld a,SFX_WHOOSH
         ld (sfx_req),a
-        ld hl,tc_disps
-.s:     ld a,(hl)
-        cp 0x80
-        jr z,.held
-        push hl
-        call tc_draw
-        call run_frame
-        pop hl
+        ld hl,tc_steps
+        ld (tc_sp),hl
+        ld hl,tc_hook
+        ld (frame_hook),hl
+.s:     ld b,2
+        call wait_frames
+        ld hl,(tc_sp)
         inc hl
+        inc hl
+        ld a,(hl)
+        cp 0x80
+        jr z,.land
+        ld (tc_sp),hl
         jr .s
-.held:  ld a,(tc_hold)
+.land:  ld hl,0
+        ld (frame_hook),hl
+        ld a,1
+        ld (tx_static),a
+        call tc_draw
+        ld a,SFX_STAMP
+        ld (sfx_req),a
+        ld a,(tc_hold)
         ld b,a
 .h:     push bc
         call run_frame
@@ -214,44 +199,53 @@ op_titlecard:
         pop hl
         jp vm_loop
 
-tc_disps:
-        db -12,-8,-4,0,3,6,8,0x80
+; size, disparity per step: from deep in the screen to out in front of it
+tc_steps:
+        db 4,-12, 5,-9, 6,-6, 7,-3, 8,1, 9,5, 9,9, 9,6, 0x80
 
-; A = disparity
+tc_hook:
+        xor a
+        ld (tx_static),a
+        ; fall through
+; draw every line at the size and disparity of the current step
 tc_draw:
-        ld (tc_d),a
-        ld a,(bd_page)
-        ld (cr_src),a
-        ld a,PG_BG
-        ld (cr_dst),a
-        ld de,TC_TOP*256
-        ld bc,TC_ROWS*256
-        call copy_rect
+        ld hl,(tc_sp)
+        ld a,(hl)
+        ld (tx_size),a
+        inc hl
+        ld a,(hl)
+        ld (tx_disp),a
+        ld a,(tx_size)
+        ld e,a
+        ld d,0
+        ld hl,t_hgt
+        add hl,de
+        ld a,(hl)
+        srl a
+        ld (tc_d),a             ; half height
         ld hl,(tc_page)
         ld a,(hl)
         inc hl
         ld b,a
 .l:     push bc
-        push hl
         ld a,(tc_d)
-        call big_line
-        pop hl
+        ld c,a
+        ld a,(hl)
         inc hl
-        inc hl
-        inc hl
-.f:     ld a,(hl)
-        inc hl
-        or a
-        jr nz,.f
+        sub c
+        ld d,a
+        call tx_draw
         pop bc
         djnz .l
-        ld de,TC_TOP*256
-        ld bc,TC_ROWS*256
-        jp sync_rect
+        ret
 
 ;------------------------------------------------------------------------------
-; CHOICE: typed prompt, glowing 3D numbers, keys 1..n
+; CHOICE: teletyped prompt, caption options with bobbing 3D digits, keys 1..n
+; data: [dw prompt][n] { [dw target][dw option record] } * n
 ;------------------------------------------------------------------------------
+CH_XOFF         equ 12              ; options sit right of centre, digits left
+CH_ROWS         equ 94
+
 op_choice:
         ld e,(hl)
         inc hl
@@ -262,21 +256,62 @@ op_choice:
         ld (ch_n),a
         ld (ch_opts),hl
         ex de,hl
-.p:     call type_page
-        ld a,(hl)
-        or a
-        jr z,.last
+        ld a,1
+        ld (tb_keep),a
+        call text_block
+        ; the options
+        ld a,CH_XOFF
+        ld (tx_xoff),a
+        xor a
+        ld (ch_i),a
+        ld hl,(ch_opts)
+.o:     inc hl
+        inc hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
         push hl
-        call wait_continue
-        call clear_text
+        ex de,hl
+        call tx_rec
+        ld a,(ch_i)
+        ld e,a
+        ld d,0
+        ld hl,ch_dx
+        add hl,de
+        ld a,(tx_x0)
+        sub 15
+        ld (hl),a
+        ld hl,ch_dy
+        add hl,de
+        push hl
+        ld a,(tx_size)
+        ld e,a
+        ld hl,t_hgt
+        add hl,de
+        ld a,(hl)
+        srl a
+        ld b,a
+        ld a,(tx_y)
+        add a,b
         pop hl
-        jr .p
-.last:  ld hl,ui_choose2
+        ld (hl),a
+        pop hl
+        ld a,(ch_i)
+        inc a
+        ld (ch_i),a
+        ld b,a
+        ld a,(ch_n)
+        cp b
+        jr nz,.o
+        xor a
+        ld (tx_xoff),a
+        ld hl,ui_choose2
         ld a,(ch_n)
         cp 3
         jr c,.hint
         ld hl,ui_choose3
-.hint:  call print_page
+.hint:  call tx_rec
         ld hl,choice_hook
         ld (frame_hook),hl
 .w:     call run_frame
@@ -298,22 +333,24 @@ op_choice:
         ld (ch_sel),a
         ; the chosen digit starts from its place in the list
         dec a
-        add a,a
-        add a,a
         ld e,a
         ld d,0
-        ld hl,(ch_opts)
+        ld hl,ch_dx
         add hl,de
         ld a,(hl)
         ld (ch_x),a
-        inc hl
+        ld hl,ch_dy
+        add hl,de
         ld a,(hl)
         ld (ch_y),a
-        ld de,0
-        ld bc,20*256
-        call clear_rect
-        ld a,SFX_SELECT
+        ld a,(ch_sel)
+        add a,SFX_SEL1-1
         ld (sfx_req),a
+        ld a,SFX_WHOOSH
+        ld (sfx3_req),a
+        ld de,0
+        ld bc,CH_ROWS*256
+        call clear_rect
         xor a
         ld (ch_anim),a
         ld hl,choice_out_hook
@@ -331,8 +368,6 @@ op_choice:
         ld d,0
         ld hl,(ch_opts)
         add hl,de
-        inc hl
-        inc hl
         ld a,(hl)
         inc hl
         ld h,(hl)
@@ -342,19 +377,23 @@ op_choice:
 choice_hook:
         xor a
         ld (ch_i),a
-        ld hl,(ch_opts)
-.l:     ld e,(hl)
-        inc hl
+.l:     ld a,(ch_i)
+        ld e,a
         ld d,0
-        ld (spr_x),de
-        ld e,(hl)
-        inc hl
-        ld (spr_y),de
-        inc hl
-        inc hl
-        push hl
+        ld hl,ch_dx
+        add hl,de
+        ld a,(hl)
+        ld l,a
+        ld h,0
+        ld (spr_x),hl
+        ld hl,ch_dy
+        add hl,de
+        ld a,(hl)
+        ld l,a
+        ld h,0
+        ld (spr_y),hl
         ld a,(ch_i)
-        add a,SPR_G_1
+        add a,SPR_T0+TG_1
         ld (spr_id),a
         ld a,(ch_i)
         ld d,a
@@ -380,12 +419,11 @@ choice_hook:
         ld (spr_dr),a
         ld a,e
         cp 70
-        ld a,4
+        ld a,6
         jr nc,.s
         inc a
 .s:     ld (spr_size),a
         call draw_sprite
-        pop hl
         ld a,(ch_i)
         inc a
         ld (ch_i),a
@@ -413,7 +451,7 @@ choice_out_hook:
         ld l,a
         ld (spr_y),hl
         ld a,(ch_sel)
-        add a,SPR_G_1-1
+        add a,SPR_T0+TG_1-1
         ld (spr_id),a
         ld a,(ch_anim)
         ld b,a
@@ -445,7 +483,7 @@ op_fly:
         ld (fly_n),a
         ld (fly_items),hl
         ld hl,ui_seize
-        call print_page
+        call tx_rec
         ld a,0xFF
         ld (fly_front),a
         xor a
@@ -465,8 +503,12 @@ op_fly:
         jr z,.w
         ld a,(fly_front)
         ld (fly_sel),a
-        ld a,SFX_ZAP
+        call fly_item
+        ld a,(hl)
+        add a,SFX_SEIZE_EYE
         ld (sfx_req),a
+        ld a,SFX_ZAP
+        ld (sfx3_req),a
         ld a,1
         ld (fly_out),a
         ld b,30
@@ -476,7 +518,7 @@ op_fly:
         ld de,0
         ld bc,24*256
         call clear_rect
-        ld d,168
+        ld d,FLY_LY
         call clear_rows_from
         ; target of selected item: items are 5 bytes [obj][label][target]
         ld a,(fly_sel)
@@ -497,6 +539,20 @@ op_fly:
         ld l,a
         jp vm_loop
 
+FLY_LY          equ 160
+
+; A = item index -> HL -> item [obj][dw label][dw target]
+fly_item:
+        ld b,a
+        add a,a
+        add a,a
+        add a,b
+        ld e,a
+        ld d,0
+        ld hl,(fly_items)
+        add hl,de
+        ret
+
 ; redraw the label when the front object changes
 fly_label:
         ld a,(fly_out)
@@ -509,23 +565,27 @@ fly_label:
         ret z
         ld a,b
         ld (fly_front),a
-        ld d,168
-        call clear_rows_from
+        ld a,(bd_page)
+        ld (cr_src),a
+        ld a,PG_BG
+        ld (cr_dst),a
+        ld de,FLY_LY*256
+        ld bc,(192-FLY_LY)*256
+        call copy_rect
         ld a,(fly_front)
-        ld b,a
-        add a,a
-        add a,a
-        add a,b
-        ld e,a
-        ld d,0
-        ld hl,(fly_items)
-        add hl,de
+        call fly_item
+        ld a,(hl)
+        add a,SFX_HOV_EYE
+        ld (sfx3_req),a
         inc hl
         ld a,(hl)
         inc hl
         ld h,(hl)
         ld l,a
-        jp print_page
+        call tx_rec
+        ld de,FLY_LY*256
+        ld bc,(192-FLY_LY)*256
+        jp sync_rect
 
 fly_hook:
         ld hl,fly_ang
@@ -789,11 +849,12 @@ op_ending:
         ld (en_line),de
         call mark_found
         ld hl,(en_line)
-        call print_page
+        call tx_block
+        ld d,EN_FOUND_Y
         call show_found
         ld hl,ui_again
-        call print_page
-        ld a,SFX_CHIME
+        call tx_rec
+        ld a,SFX_GONG
         ld (sfx_req),a
         xor a
         ld (en_t),a
@@ -819,7 +880,7 @@ op_ending:
         jp vm_restart
 
 end_letters:
-        db SPR_G_T,44, SPR_G_H,76, SPR_G_E,108, SPR_G_E,150, SPR_G_N,182, SPR_G_D,214
+        db SPR_T0+TG_T,52, SPR_T0+TG_H,82, SPR_T0+TG_E,110, SPR_T0+TG_E,150, SPR_T0+TG_N,180, SPR_T0+TG_D,210
 
 end_hook:
         ld a,(en_t)
@@ -893,7 +954,7 @@ end_hook:
         add a,b
         add a,a
         ld b,a
-        ld a,255
+        ld a,232
         sub b
         ld c,a
         ld a,(en_i)
@@ -905,7 +966,7 @@ end_hook:
         add a,a
         add a,e
         call sin_a
-        ld e,60
+        ld e,40
         call smul8
         add a,c
         ld c,a
