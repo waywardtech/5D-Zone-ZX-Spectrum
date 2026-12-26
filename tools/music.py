@@ -229,7 +229,7 @@ def main():
         out.append("sfx_%s: db %s" % (n.lower(), ",".join(str(v) for v in st.b)))
     for i, (n, _) in enumerate(SFX):
         out.append("SFX_%s equ %d" % (n, i + 1))
-    open(os.path.join(OUT, "music.asm"), "w").write("\n".join(out) + "\n")
+    open(os.path.join(OUT, "music.asm"), "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
     total = sum(len(st.b) for ch in SONGS for st in ch)
     print("music: %d songs, %d stream bytes, %d instruments" % (len(SONGS), total, len(INSTR)))
 
