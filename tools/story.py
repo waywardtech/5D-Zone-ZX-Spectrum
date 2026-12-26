@@ -533,7 +533,7 @@ def main():
     asm = S.asm()
     asm += "\n" + "\n".join("%s equ %s" % (k, v) for k, v in UI.items()) + "\n"
     asm += "\n".join("%s equ %s" % (k, v) for k, v in CONSTS.items()) + "\n"
-    open(os.path.join(OUT, "story.asm"), "w").write(asm)
+    open(os.path.join(OUT, "story.asm"), "w", encoding="utf-8", newline="\n").write(asm)
     assert len(S.endings) == 13, len(S.endings)
     print("story: %d endings, %d text bytes" % (len(S.endings), S.textbytes))
 
