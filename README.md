@@ -111,6 +111,7 @@ The `.nex` on its own is at [`dist/5DZONE.nex`](dist/5DZONE.nex) if you'd rather
 | **1 2 3** | Make a choice |
 | **Q A O P** or the **cursor keys** | Steer the ring in the key game |
 | hold **P** or **RIGHT** | Turn the key in the lock |
+| **G** | Turn the 3D off (plain grey, no glasses) or back on |
 
 ## 🌐 Play it in a browser
 

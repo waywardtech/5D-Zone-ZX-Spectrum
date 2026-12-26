@@ -2,6 +2,11 @@
 
 All notable changes to 5D ZONE. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **G** turns the 3D off and on, on every screen: one eye in plain grey, for playing without glasses.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added

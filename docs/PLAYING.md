@@ -12,7 +12,7 @@ How to get the best out of 5D ZONE: the glasses, the controls, the seasons, the 
 - **Give it a few seconds.** The first time, your eyes need a moment to lock onto the depth. The title letters waving in and out of the screen are a good thing to look at while they do.
 - If you see faint **double images** (a pale ghost of the red picture through the cyan lens, or the other way), that's your glasses or screen leaking a little colour. See [troubleshooting](TROUBLESHOOTING.md#the-3d-looks-doubled-or-ghosty).
 
-Without glasses the game still plays; everything just has coloured fringes. The browser version has a **No glasses (2D)** button that shows one eye in plain grey.
+Without glasses, press **G** at any time: the game shows one eye in plain grey, and **G** again brings the 3D back. The browser version also has a **No glasses (2D)** button that does the same.
 
 ## Controls
 
@@ -23,6 +23,7 @@ Without glasses the game still plays; everything just has coloured fringes. The 
 | **1 2 3** | Make a choice |
 | **Q A O P** or the **cursor keys** (5 6 7 8) | Steer the ring in the key game |
 | hold **P** or **RIGHT** | Turn the key in the lock |
+| **G** | Turn the 3D off (plain grey, no glasses) or back on, at any time |
 
 In the browser the keyboard works the same way, and the on-screen buttons stand in for SPACE, 1 2 3 and the cursor keys.
 

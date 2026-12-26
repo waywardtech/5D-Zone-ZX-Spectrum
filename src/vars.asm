@@ -33,6 +33,8 @@ chan_state:     ds CH_SIZE*NCHAN
 ; keys
 keys_now:       db 0
 keys_new:       db 0
+flat_mode:      db 0            ; 1 = 2D, no glasses
+flat_held:      db 0            ; G was down last frame
 
 ; rect helpers
 cr_src:         db 0

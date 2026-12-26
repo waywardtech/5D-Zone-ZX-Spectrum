@@ -17,6 +17,7 @@ irq_handler:
         xor a
         ld (flip_req),a
 .noflip:
+        call flat_key
         call pal_update
         call music_tick
         ld hl,(frames)
@@ -29,6 +30,25 @@ irq_handler:
         pop af
         ei
         reti
+
+;------------------------------------------------------------------------------
+; G (for glasses) toggles 3D off and on. Read here so it works on every screen.
+;------------------------------------------------------------------------------
+flat_key:
+        ld a,0xFD               ; half-row A S D F G
+        in a,(0xFE)
+        cpl
+        and 0x10                ; G
+        ld hl,flat_held
+        cp (hl)
+        ret z
+        ld (hl),a
+        or a
+        ret z                   ; released
+        ld a,(flat_mode)
+        xor 1
+        ld (flat_mode),a
+        ret
 
 ;------------------------------------------------------------------------------
 ; palette: nibble n -> level; left nibble = red, right nibble = cyan
@@ -112,6 +132,9 @@ pal_update:
         nextreg NR_PALIDX,0
         ld hl,lev_rh
         ld e,16
+        ld a,(flat_mode)
+        or a
+        jr nz,.flat
 .lL:    ld c,(hl)
         inc hl
         ld ix,lev_ch
@@ -125,6 +148,24 @@ pal_update:
         djnz .lR
         dec e
         jr nz,.lL
+        ret
+
+        ; 2D: the left eye's level on red, green and blue (grey)
+.flat:  ld ix,lev_ch
+.fL:    ld a,(ix+0)
+        or (hl)
+        ld c,a
+        ld d,(ix+16)
+        inc hl
+        inc ix
+        ld b,16
+.fR:    ld a,c
+        nextreg NR_PAL9,a
+        ld a,d
+        nextreg NR_PAL9,a
+        djnz .fR
+        dec e
+        jr nz,.fL
         ret
 
 ; A = level 0..7 -> lev_rh[ix], lev_ch[ix+16], lev_cb[ix+32]; ix++
