@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5D Zone</title>
+<meta name="claude:search" content="A playable red/cyan 3D story game for the ZX Spectrum Next, running in a built-in emulator. Seize objects flying out of a spinning spiral, make choices, and catch a key that swoops in and out of the screen to reach one of thirteen endings. Retro 8-bit anaglyph look, like a 1980s home computer demo; best with red/cyan 3D glasses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0c11;--case:#17171e;--edge:#26262f;--ink:#ecebe6;--dim:#a6a5b0;--red:#ff3b30;--cyan:#22c9e3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--cyan)}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{max-width:1128px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px}
+h1{font:400 clamp(34px,6vw,52px)/1.05 Silkscreen,monospace;margin:0;letter-spacing:.02em;
+   text-shadow:-3px 0 0 rgba(255,59,48,.85),3px 0 0 rgba(34,201,227,.85)}
+header p{margin:0;color:var(--dim);max-width:60ch}
+.stage{display:grid;grid-template-columns:minmax(0,780px) minmax(0,320px);justify-content:center;gap:28px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.case{background:var(--case);border:1px solid var(--edge);border-radius:18px;padding:clamp(10px,2vw,22px);
+      box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.screen{position:relative;background:#000;border-radius:6px;padding:5%;aspect-ratio:400/310}
+.screen:fullscreen{padding:0;border-radius:0}
+canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}
+.stripe{height:6px;margin:14px 2px 0;border-radius:3px;background:linear-gradient(90deg,var(--red) 0 50%,var(--cyan) 50% 100%)}
+#start{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;background:rgba(0,0,0,.72);
+       border:0;color:var(--ink);font:400 clamp(16px,2.6vw,22px)/1.3 Silkscreen,monospace;cursor:pointer;border-radius:6px;padding:16px;text-align:center}
+#start[hidden]{display:none}
+#start small{font:15px/1.4 Inter,sans-serif;color:var(--dim)}
+#start:focus-visible{outline:3px solid var(--cyan);outline-offset:-3px}
+.pad{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:16px}
+.grp{display:grid;gap:6px}
+.dpad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,48px)}
+.nums{grid-template-columns:repeat(3,52px) 132px;grid-template-rows:48px;align-self:end}
+button{font:400 15px/1 Silkscreen,monospace;color:var(--ink);background:#22222b;border:1px solid #34343f;border-radius:10px;
+       min-height:44px;min-width:44px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+button:hover{background:#2a2a35}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+button.down{background:var(--cyan);color:#06131a;border-color:var(--cyan)}
+.u{grid-column:2}.l{grid-column:1;grid-row:2}.d{grid-column:2;grid-row:2}.r{grid-column:3;grid-row:2}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.opts button{font:600 14px/1 Inter,sans-serif;padding:0 14px}
+.opts button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+aside h2,section h2{font:400 20px/1.2 Silkscreen,monospace;margin:0 0 10px}
+aside ol,aside ul,section ol{margin:0;padding-left:1.2em}
+aside li,section li{margin-bottom:6px}
+kbd{font:600 13px/1 Inter,sans-serif;background:#24242d;border:1px solid #393945;border-bottom-width:2px;border-radius:5px;padding:2px 6px}
+.glasses{display:flex;align-items:center;gap:12px;margin-bottom:18px;color:var(--dim)}
+.glasses svg{flex:none;width:96px;height:auto}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin:6px 8px 6px 0;border-radius:10px;
+    background:var(--red);color:#fff;text-decoration:none;font:600 15px/1 Inter,sans-serif}
+.dl.alt{background:#22222b;border:1px solid #34343f;color:var(--ink)}
+footer{color:var(--dim);font-size:14px}
+#msg{color:var(--dim);font-size:14px;min-height:1.5em;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>5D Zone</h1>
+  <p>A red/cyan 3D story for the ZX Spectrum Next, made for Ian. Put your glasses on, red over your left eye.</p>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap stage">
+  <div>
+    <div class="case">
+      <div class="screen" id="screen">
+        <canvas id="cv" width="256" height="192" aria-label="Spectrum Next screen"></canvas>
+        <button id="start" type="button">Click to enter the 5D Zone<small>Sound on. Keys or the buttons below.</small></button>
+      </div>
+      <div class="stripe"></div>
+      <div class="pad">
+        <div class="grp dpad" aria-label="Steer">
+          <button class="u" data-k="7" aria-label="Up">&#9650;</button>
+          <button class="l" data-k="5" aria-label="Left">&#9664;</button>
+          <button class="d" data-k="6" aria-label="Down">&#9660;</button>
+          <button class="r" data-k="8" aria-label="Right">&#9654;</button>
+        </div>
+        <div class="grp nums">
+          <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+          <button data-k=" ">Space</button>
+        </div>
+      </div>
+      <div class="opts">
+        <button id="snd" type="button" aria-pressed="true">Sound on</button>
+        <button id="flat" type="button" aria-pressed="false">No glasses (2D)</button>
+        <button id="full" type="button">Full screen</button>
+        <button id="reset" type="button">Restart</button>
+      </div>
+      <p id="msg" role="status"></p>
+    </div>
+  </div>
+
+  <aside>
+    <div class="glasses">
+      <svg viewBox="0 0 120 48" aria-hidden="true">
+        <path d="M4 10h112v6c0 14-6 26-22 26H82c-10 0-14-10-22-10S48 42 38 42H26C10 42 4 30 4 16z" fill="#2b2b34"/>
+        <rect x="12" y="15" width="38" height="20" rx="7" fill="#ff3b30" opacity=".9"/>
+        <rect x="70" y="15" width="38" height="20" rx="7" fill="#22c9e3" opacity=".9"/>
+      </svg>
+      <span>Red lens on the left eye, cyan on the right.</span>
+    </div>
+    <h2>How to play</h2>
+    <ul>
+      <li><kbd>Space</kbd> turns the page, hurries the teleprinter, and seizes whatever flies to the front.</li>
+      <li>Hold <kbd>Space</kbd> to speed up the opening crawls.</li>
+      <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> make choices.</li>
+      <li>Arrows or <kbd>Q</kbd> <kbd>A</kbd> <kbd>O</kbd> <kbd>P</kbd> steer the ring in the key game.</li>
+      <li>Catch the key when it glows, fit it in the lock, then hold right to turn it. The faster you catch it, the better the door.</li>
+      <li>There are 13 stories to find.</li>
+    </ul>
+  </aside>
+</div></main>
+
+<section class="band" style="background:#111118"><div class="wrap info">
+  <div>
+    <h2>Play it on a real Next</h2>
+    <ol>
+      <li>Download the SD card pack and unzip it.</li>
+      <li>Copy the <b>5DZONE</b> folder onto the Next's SD card.</li>
+      <li>Boot the Next, choose <b>Browser</b>, open the 5DZONE folder and press <kbd>Enter</kbd> on <b>5DZONE.nex</b>.</li>
+    </ol>
+    <a class="dl" href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum/raw/claude/gifted-mayer-1cyq2r/dist/5DZONE-SD.zip">SD card pack (.zip)</a>
+    <a class="dl alt" href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum/raw/claude/gifted-mayer-1cyq2r/dist/5DZONE.nex">5DZONE.nex only</a>
+  </div>
+  <div>
+    <h2>About</h2>
+    <p>Everything you see is drawn twice, once for each eye, and the spirals turn by palette cycling, so the screen never stands still. Words and music are original, in the spirit of the old anthology shows. It runs at 28 MHz on Layer 2 with three AY sound chips, on any Next.</p>
+    <p><a href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum/tree/claude/gifted-mayer-1cyq2r">Source on GitHub</a></p>
+  </div>
+</div></section>
+<footer class="band"><div class="wrap">This page runs the game in a small built-in Spectrum Next emulator.</div></footer>
+
+<script>
+/*@Z80@*/
+</script>
+<script>
+/*@NEXT@*/
+</script>
+<script id="nexdata" type="application/octet-stream">@NEX_GZ_B64@</script>
+<script>
+{
+const cv = document.getElementById("cv"), g = cv.getContext("2d");
+const img = g.createImageData(256, 192);
+const msg = document.getElementById("msg");
+const startBtn = document.getElementById("start");
+let m = null, nex = null, running = false, flat = false, soundOn = true;
+let actx = null, node = null;
+const RING = 1 << 15, ringL = new Float32Array(RING), ringR = new Float32Array(RING);
+let rd = 0, wr = 0;
+const avail = () => (wr - rd + RING) % RING;
+const held = new Map();      // key -> frame it went down
+const late = new Set();      // keys released too soon, let go after two frames
+function press(k) { m.key(k, true); held.set(k, m.frame); late.delete(k); }
+function release(k) {
+  if (held.has(k) && m.frame - held.get(k) < 2) { late.add(k); return; }
+  m.key(k, false); held.delete(k);
+}
+function settle() {
+  for (const k of late) if (m.frame - held.get(k) >= 2) { m.key(k, false); held.delete(k); late.delete(k); }
+}
+
+async function loadNex() {
+  const b64 = document.getElementById("nexdata").textContent.trim();
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const stream = new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function boot() {
+  held.clear(); late.clear();
+  m = new Next();
+  m.loadNex(nex);
+  m.sampleRate = actx ? actx.sampleRate : 44100;
+}
+
+function startAudio() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (!node) {
+      node = actx.createScriptProcessor(1024, 0, 2);
+      node.onaudioprocess = e => {
+        const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
+        for (let i = 0; i < L.length; i++) {
+          if (rd !== wr && soundOn) { L[i] = ringL[rd]; R[i] = ringR[rd]; rd = (rd + 1) % RING; }
+          else { L[i] = R[i] = 0; if (rd !== wr) rd = (rd + 1) % RING; }
+        }
+      };
+      node.connect(actx.destination);
+    }
+    actx.resume();
+  } catch (err) { actx = null; msg.textContent = "Sound is not available here; the game still plays."; }
+}
+
+function pushAudio() {
+  const L = m.audioL, R = m.audioR;
+  for (let i = 0; i < L.length; i++) { ringL[wr] = L[i]; ringR[wr] = R[i]; wr = (wr + 1) % RING; }
+}
+
+function draw() {
+  const s = m.rgba, d = img.data;
+  if (flat) { for (let i = 0; i < s.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = s[i]; d[i + 3] = 255; } }
+  else d.set(s);
+  g.putImageData(img, 0, 0);
+}
+
+let last = 0, owed = 0;
+function loop(now) {
+  if (!running) return;
+  requestAnimationFrame(loop);
+  const spf = Math.round((actx ? actx.sampleRate : 44100) / 50);
+  let n = 0;
+  if (actx && actx.state === "running") {
+    // the sound card sets the pace: keep about 70 ms queued
+    const target = Math.round(actx.sampleRate * 0.07);
+    while (avail() < target && n < 6) { m.runFrame(spf); pushAudio(); settle(); n++; }
+  } else {
+    owed += Math.min(100, now - (last || now)) / 20;
+    while (owed >= 1 && n < 6) { m.runFrame(0); settle(); owed -= 1; n++; }
+  }
+  last = now;
+  if (n) draw();
+}
+
+async function start() {
+  startBtn.hidden = true;
+  startAudio();
+  if (!nex) {
+    msg.textContent = "Loading...";
+    try { nex = await loadNex(); }
+    catch (err) { msg.textContent = "This browser could not unpack the game (it needs a 2023 or newer browser)."; return; }
+    msg.textContent = "";
+  }
+  if (!m) boot();
+  running = true; last = 0;
+  cv.focus();
+  requestAnimationFrame(loop);
+}
+startBtn.addEventListener("click", start);
+
+// ---- keyboard
+const KEYS = { ArrowUp: "7", ArrowDown: "6", ArrowLeft: "5", ArrowRight: "8", " ": " ", Enter: "Enter" };
+function mapKey(e) {
+  if (KEYS[e.key]) return KEYS[e.key];
+  const k = e.key.length === 1 ? e.key.toLowerCase() : "";
+  return /^[a-z0-9]$/.test(k) ? k : null;
+}
+addEventListener("keydown", e => {
+  if (!m || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) e.target.blur();
+  const k = mapKey(e);
+  if (k) { if (!e.repeat) press(k); e.preventDefault(); }
+});
+addEventListener("keyup", e => { const k = m && mapKey(e); if (k) { release(k); e.preventDefault(); } });
+addEventListener("blur", () => { if (m) { m.releaseAll(); held.clear(); late.clear(); } });
+
+// ---- on-screen keys
+for (const b of document.querySelectorAll("button[data-k]")) {
+  const k = b.dataset.k;
+  const down = e => { e.preventDefault(); if (!running) start(); if (m) press(k); b.classList.add("down"); try { b.setPointerCapture(e.pointerId); } catch (_) {} };
+  const up = () => { if (m) release(k); b.classList.remove("down"); };
+  b.addEventListener("pointerdown", down);
+  b.addEventListener("pointerup", up);
+  b.addEventListener("pointercancel", up);
+  b.addEventListener("lostpointercapture", up);
+  b.addEventListener("contextmenu", e => e.preventDefault());
+}
+
+// ---- options
+const snd = document.getElementById("snd");
+snd.addEventListener("click", () => {
+  soundOn = !soundOn;
+  snd.setAttribute("aria-pressed", soundOn); snd.textContent = soundOn ? "Sound on" : "Sound off";
+  if (soundOn) startAudio();
+});
+const flatBtn = document.getElementById("flat");
+flatBtn.addEventListener("click", () => { flat = !flat; flatBtn.setAttribute("aria-pressed", flat); if (m) draw(); });
+document.getElementById("full").addEventListener("click", async () => {
+  try { await document.getElementById("screen").requestFullscreen(); }
+  catch (err) { msg.textContent = "Full screen is not allowed in this window."; }
+});
+document.getElementById("reset").addEventListener("click", () => { if (nex) { boot(); if (!running) start(); } else start(); });
+document.addEventListener("visibilitychange", () => {
+  if (!actx) return;
+  if (document.hidden) actx.suspend(); else if (running) actx.resume();
+});
+}
+</script>
+</body>
+</html>

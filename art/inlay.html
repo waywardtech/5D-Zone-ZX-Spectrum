@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>5D ZONE: cassette inlay</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .card { width: 2400px; height: 1612px; }
+  .panel { position: absolute; top: 0; height: 100%; }
+  .back { left: 0; width: 1106px; }
+  .spine { left: 1110px; width: 194px; }
+  .front { left: 1308px; width: 1092px; overflow: hidden; }
+
+  .tag { position: absolute; left: 0; width: 1106px; top: 470px; text-align: center;
+         font: 400 66px/1.32 Inter, sans-serif; color: var(--cream); letter-spacing: -.005em; }
+  .load { position: absolute; left: 70px; top: 1232px; font: 400 33px/1.4 Inter, sans-serif; color: #fff; }
+  .load b { font-weight: 600; font-size: 38px; letter-spacing: .01em; }
+  .copy { position: absolute; left: 70px; top: 1508px; font: 400 33px Inter, sans-serif; color: #fff; }
+  .forzx { position: absolute; left: 760px; width: 330px; top: 1462px; text-align: center; font: 400 34px/1.25 Inter, sans-serif; }
+
+  .spine .agg { position: absolute; left: 50%; transform: translateX(-50%); font-size: 50px; }
+  .spine .agg .r { display: none; }
+  .spine .t { position: absolute; left: 50%; top: 800px; transform: translate(-50%, -50%) rotate(90deg); font-size: 150px; }
+  .spine .zx { position: absolute; left: 0; width: 100%; top: 1500px; text-align: center; font: 400 28px/1.2 Inter, sans-serif; }
+
+  .front .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .front .frame { position: absolute; inset: 22px 22px 150px; border: 3px solid rgba(235,240,250,.85); border-radius: 18px;
+                  box-shadow: inset 0 0 0 2px rgba(0,0,0,.6); }
+  .front .title { position: absolute; left: 0; width: 100%; top: 120px; text-align: center; font-size: 196px; }
+  .front .sub { position: absolute; left: 0; width: 100%; top: 418px; text-align: center; font-size: 62px; transform: rotate(-4deg); }
+  .front .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(180deg, #0c111d, #05070b);
+                display: flex; align-items: center; justify-content: space-between; padding: 0 44px 20px; }
+  .front .bar .zx { font-family: "Exo 2"; font-style: italic; font-weight: 800; font-size: 40px; color: #36c6f4; white-space: nowrap;
+                    text-shadow: 3px 3px 0 #000; letter-spacing: .01em; }
+  .front .bar .mem { font-family: "Exo 2"; font-style: italic; font-weight: 800; font-size: 40px; white-space: nowrap; color: #ffd84a; text-shadow: 3px 3px 0 #000; }
+  .front .bar .agg { font-size: 88px; transform: translateY(-30px); }
+  .front .pub { position: absolute; left: 0; width: 100%; bottom: 10px; text-align: center; font: 600 19px Inter, sans-serif;
+                letter-spacing: .08em; color: #cfd6e2; }
+</style>
+</head>
+<body>
+<div class="card">
+  <!-- back panel and flap -->
+  <div class="panel back">
+    <div class="shot" style="left:70px; top:70px; width:452px; height:339px"><img src="../docs/img/title.png" alt=""></div>
+    <div class="shot" style="left:590px; top:70px; width:452px; height:339px"><img src="../docs/img/physics.png" alt=""></div>
+    <div class="tag">Seize the eye.<br>Choose your physics.<br>Catch the key.</div>
+    <div class="shot" style="left:70px; top:840px; width:452px; height:339px"><img src="../docs/img/crawl.png" alt=""></div>
+    <div class="shot" style="left:590px; top:840px; width:452px; height:339px"><img src="../docs/img/lock.png" alt=""></div>
+    <div class="load"><b>LOADING INSTRUCTIONS</b><br>1. Copy the 5DZONE folder to your SD card.<br>2. Boot the Next, choose Browser and<br>&nbsp;&nbsp;&nbsp;&nbsp;press ENTER on 5DZONE.nex.</div>
+    <div class="copy">&copy; 2026 Another Gomes Great!</div>
+    <div class="price" style="left:808px; top:1270px; width:224px; height:116px; font-size:64px">&pound;7.95</div>
+    <div class="forzx">For ZX Spectrum<br>Next</div>
+  </div>
+
+  <!-- spine -->
+  <div class="panel spine">
+    <div class="agg" style="top:52px"><span class="l">A·G·G</span><span class="r">ANOTHER GOMES GREAT!</span></div>
+    <div class="chrome t"><span class="ex">5D ZONE</span><span class="fx">5D ZONE</span></div>
+    <div class="agg" style="top:1330px"><span class="l">A·G·G</span><span class="r">ANOTHER GOMES GREAT!</span></div>
+    <div class="zx">ZX Spectrum<br>Next</div>
+  </div>
+
+  <!-- front -->
+  <div class="panel front">
+    <img class="art" src="build/scene_cover.png" alt="">
+    <div class="stripes" style="--sw:30px; left:-40px; top:470px; width:1300px; transform: rotate(-15deg)"><i></i><i></i><i></i><i></i></div>
+    <div class="frame"></div>
+    <div class="chrome title"><span class="ex">5D ZONE</span><span class="fx">5D ZONE</span>
+      <i class="glint" style="left:-.06em; top:-.12em"></i><i class="glint" style="right:.02em; top:.48em"></i></div>
+    <div class="script sub">Thirteen stories. One more dimension.</div>
+    <div class="burst" style="left:40px; top:1130px; width:290px; height:290px; font-size:64px">
+      <span>IN 3D!<br><small style="font-size:30px">red/cyan glasses<br>required</small></span></div>
+    <div class="bar">
+      <span class="zx">ZX SPECTRUM NEXT</span>
+      <div class="agg"><span class="l">A·G·G</span><span class="r">ANOTHER GOMES GREAT!</span></div>
+      <span class="mem">1MB/2MB</span>
+    </div>
+    <div class="pub">GOMES SOFTWARE PULLIGHERS LTD.</div>
+  </div>
+
+  <img class="wear" src="build/wear_inlay.png" alt="">
+</div>
+</body>
+</html>

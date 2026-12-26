@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>5D ZONE: poster</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .card { width: 1800px; height: 2700px; }
+  .art { position: absolute; left: 0; top: 0; width: 1800px; height: 2000px; }
+  .fade { position: absolute; left: 0; top: 1560px; width: 100%; height: 460px;
+          background: linear-gradient(180deg, rgba(11,14,23,0), #0b0e17 85%); }
+  .title { position: absolute; left: 0; width: 100%; top: 120px; text-align: center; font-size: 380px; }
+  .sub { position: absolute; left: 0; width: 100%; top: 610px; text-align: center; font-size: 96px; transform: rotate(-4deg); }
+  .caption { position: absolute; left: 90px; top: 1640px; width: 820px; padding: 22px 30px; background: #fff7c2;
+             border: 6px solid #111; box-shadow: 10px 12px 0 #000; color: #111; transform: rotate(-1.5deg);
+             font: 400 44px/1.08 Bangers, sans-serif; letter-spacing: .03em; }
+  .stills { position: absolute; left: 90px; right: 90px; top: 1950px; display: flex; justify-content: space-between; }
+  .stills .shot { position: relative; width: 370px; height: 277px; }
+  .billing { position: absolute; left: 80px; right: 80px; top: 2262px; text-align: center; color: #cdd5e3;
+             font: 500 30px/1.22 Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+             transform: scaleY(1.3); transform-origin: top center; }
+  .billing b { color: #fff; font-weight: 800; }
+  .foot { position: absolute; left: 90px; right: 90px; bottom: 50px; display: flex; align-items: center; justify-content: space-between; }
+  .foot .now { font-family: "Exo 2"; font-style: italic; font-weight: 900; font-size: 60px; color: #36c6f4; text-shadow: 4px 4px 0 #000; line-height: 1; }
+  .foot .now small { display: block; font-size: 40px; color: #ffd84a; font-weight: 800; margin-top: 10px; }
+  .foot .agg { font-size: 104px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <img class="art" src="build/scene_poster.png" alt="">
+  <div class="fade"></div>
+  <div class="stripes" style="--sw:44px; left:-60px; top:780px; width:2100px; transform: rotate(-13deg)"><i></i><i></i><i></i><i></i></div>
+  <div class="chrome title"><span class="ex">5D ZONE</span><span class="fx">5D ZONE</span>
+    <i class="glint" style="left:-.05em; top:-.1em"></i><i class="glint" style="right:.04em; top:.5em"></i></div>
+  <div class="script sub">Thirteen stories. One more dimension.</div>
+  <div class="caption">Picture, if you will, a small black computer&hellip; you think you have loaded a game. In a moment you will discover that the game has loaded you.</div>
+  <div class="burst" style="right:90px; top:1440px; width:420px; height:420px; font-size:96px">
+    <span>IN 3D!<br><small style="font-size:44px">red over your<br>left eye</small></span></div>
+  <div class="stills">
+    <div class="shot"><img src="../docs/img/titlecard.png" alt=""></div>
+    <div class="shot"><img src="../docs/img/carousel_emc2.png" alt=""></div>
+    <div class="shot"><img src="../docs/img/keygame.png" alt=""></div>
+    <div class="shot"><img src="../docs/img/ending.png" alt=""></div>
+  </div>
+  <div class="billing">
+    <b>Another Gomes Great!</b> presents &middot; made for <b>Ian</b> &middot; <b>5D Zone</b><br>
+    thirteen stories &middot; four seasons &middot; one key &middot; two eyes &middot; one pair of glasses<br>
+    music by <b>three AY chips</b> &middot; teleprinter by <b>daisy wheel</b><br>
+    filmed on <b>Layer 2</b> at 28&nbsp;MHz &middot; no attribute clash was harmed
+  </div>
+  <div class="foot">
+    <div class="now">NOW LOADING ON<br>ZX SPECTRUM NEXT<small>RED/CYAN 3D &middot; FREE ON GITHUB</small></div>
+    <div class="agg"><span class="l">A·G·G</span><span class="r">ANOTHER GOMES GREAT!</span></div>
+  </div>
+  <img class="wear" src="build/wear_poster.png" alt="">
+</div>
+</body>
+</html>
