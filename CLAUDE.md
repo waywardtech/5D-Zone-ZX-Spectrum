@@ -33,4 +33,4 @@ Read `README.md` first, and `docs/ARCHITECTURE.md` before touching the engine.
   8 spare.
 - `dist/` is committed (it's the download). Rebuild before committing a change that affects it.
   `art/*.png` and `art/*.pdf` are not committed.
-- Not yet run on real hardware: don't claim it has been.
+- The maintainer confirmed 1.1a on a physical Next and in an emulator. Board revision and core version remain unspecified.
