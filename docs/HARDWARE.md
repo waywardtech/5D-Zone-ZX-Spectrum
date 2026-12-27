@@ -6,8 +6,8 @@ What 5D ZONE needs, which machines it runs on, and what has and hasn't been conf
 
 | Machine | Status |
 |---|---|
-| **ZX Spectrum Next**, original 1 MB board (KS1, Issue 2) | Should run. The game uses 448 KB of RAM, well inside the 768 KB a 1 MB Next leaves free. Not yet tried on real hardware. |
-| **ZX Spectrum Next**, 2 MB (KS1 upgraded, KS2) | Should run. Not yet tried on real hardware. |
+| **ZX Spectrum Next**, original 1 MB board (KS1, Issue 2) | Should run. The game uses 448 KB of RAM, well inside the 768 KB a 1 MB Next leaves free. Exact board revision unconfirmed. |
+| **ZX Spectrum Next**, 2 MB (KS1 upgraded, KS2) | Should run. Exact board revision unconfirmed. |
 | **ZX Spectrum Next** with an accelerator | Should run; the accelerator isn't used. |
 | **N-Go** and other boards running the Next core | Should run if the core is 2.00.28 or newer. Untested. |
 | **ZEsarUX**, machine *TBBlue* | Played and checked. |
@@ -66,4 +66,4 @@ Any **red/cyan** anaglyph glasses: red over the left eye. Green/magenta and ambe
 
 - The `.nex` file is built by sjasmplus's `SAVENEX` and loads in ZEsarUX and the bundled emulator.
 - The game has been played in ZEsarUX in TBBlue mode, and every route has been played to its ending in the bundled emulator.
-- **Not yet confirmed on a real Next.** If you run it on one, please [say how it went](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/issues), including your board, core version and whether the sound and 3D worked.
+- **The maintainer confirmed 1.1a runs on a physical Next.** To help compare configurations, please [say how it went](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/issues), including your board, core version and whether the sound and 3D worked.

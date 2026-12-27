@@ -4,7 +4,7 @@ Thanks for wanting to help. 5D ZONE is a small gift project, so the bar is "does
 
 ## The most useful thing: play it on a real Next
 
-It hasn't been run on real hardware yet. If you have a Next, please [open an issue](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/issues) and say:
+The maintainer tested 1.1a on a physical Next. To help compare boards, please [open an issue](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/issues) and say:
 
 - your board (KS1, KS2, N-Go…), RAM (1 MB or 2 MB) and core version
 - whether it loaded, and whether anything looked wrong
