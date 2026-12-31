@@ -6,7 +6,7 @@
 
 ### Put on the red/cyan glasses, stare into the spiral, and find out what's on the other side of the door.
 
-![Version](https://img.shields.io/badge/version-1.1.0--alpha.2-informational)
+![Version](https://img.shields.io/badge/version-1.1.0-informational)
 ![Status](https://img.shields.io/badge/status-Next%20tested-brightgreen)
 ![Hardware](https://img.shields.io/badge/hardware-ZX%20Spectrum%20Next-E8262F)
 ![3D](https://img.shields.io/badge/3D-red%2Fcyan%20anaglyph-1FB4E0)
@@ -119,13 +119,13 @@ The `.nex` on its own is at [`dist/5DZONE.nex`](dist/5DZONE.nex) if you'd rather
 
 The emulator isn't a lookalike: it runs the same `5DZONE.nex` you'd put on the SD card, on an emulated Z80, Layer 2 screen and three AY chips. It only emulates the parts of the Next this game uses, so it won't run other Next software.
 
-[Download 1.1.0-alpha.2 for the Next or browser](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/releases/tag/v1.1.0-alpha.2) · [Verify the downloads](docs/RELEASE.md)
+[Download 1.1.0 for the Next or browser](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/releases/tag/v1.1.0) · [Verify the downloads](docs/RELEASE.md)
 
 ## 📏 What's been tested, and what hasn't
 
 - **Every ending is reached by a bot.** [`web/test/playall.js`](web/test/playall.js) plays every route through the story in the bundled emulator and checks that all 13 endings are found. It runs after every build.
 - **It has been played in ZEsarUX**, an established Next emulator, in TBBlue mode. The first version was played there from the title through the carousel, Season One to an ending, Season Two and the key game; this version's title, crawl and teleprinter were checked there too.
-- **1.1a has been played successfully on a physical ZX Spectrum Next and in an emulator.** The **G** key added in 1.1.0-alpha.2 has only been tested in the emulator. If something looks or sounds wrong on a real machine, please [open an issue](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/issues).
+- **1.1a has been played successfully on a physical ZX Spectrum Next and in an emulator.** The **G** key added in 1.1.0 has only been tested in the emulator. If something looks or sounds wrong on a real machine, please [open an issue](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/issues).
 - **The music and sound effects have been checked by recording them** (the right chips, channels, notes and timing), but not yet by a person listening on real AY chips.
 - **Anaglyph 3D works best on a bright, sharp screen.** Some glasses leak a little of one colour into the other eye; the game draws in greys rather than colours to keep that ghosting low.
 

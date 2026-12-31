@@ -2,6 +2,10 @@
 
 All notable changes to 5D ZONE. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/releases/tag/v1.1.0) - 2026-12-31
+
+The first full release. The game is the same, byte for byte, as 1.1.0-alpha.2. The **G** key has been tested in the bundled emulator, not yet on a physical Next.
+
 ## [1.1.0-alpha.2](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/releases/tag/v1.1.0-alpha.2) - 2026-12-31
 
 ### Added
