@@ -2,10 +2,21 @@
 
 All notable changes to 5D ZONE. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0-alpha.2](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/releases/tag/v1.1.0-alpha.2) - 2026-12-31
 
 ### Added
-- **G** turns the 3D off and on, on every screen: one eye in plain grey, for playing without glasses.
+- **G** turns the 3D off and on, on every screen: one eye in plain grey, for playing without glasses. Tested in the bundled emulator, not yet on a physical Next.
+
+### Removed
+- The browser player's **No glasses (2D)** button. Use **G**.
+
+## [1.1.0-alpha.1](https://github.com/waywardtech/5D-Zone-ZX-Spectrum/releases/tag/v1.1.0-alpha.1) - 2026-12-26
+
+The first GitHub prerelease packages the existing game as 1.1a. The maintainer confirmed play on a physical ZX Spectrum Next and in an emulator. The bundled emulator reached all 13 endings.
+
+- Write generated text in UTF-8 across platforms.
+- Check that the SD archive and browser player contain the same game as the standalone NEX.
+- Keep the tested game binary unchanged.
 
 ## [0.2.0] - 2026-12-19
 

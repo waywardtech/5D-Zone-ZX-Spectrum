@@ -45,7 +45,7 @@ A faint copy of the picture through one lens is **crosstalk**: the glasses or th
 Your glasses are on back to front: **red over the left eye**.
 
 ### It gives me a headache
-Take the glasses off between stories. Anaglyph 3D is hard work for the eyes, and a few minutes at a time is plenty. Press **G** to play in 2D; the browser version also has a **No glasses (2D)** button.
+Take the glasses off between stories. Anaglyph 3D is hard work for the eyes, and a few minutes at a time is plenty. Press **G** to play in 2D.
 
 ## Playing
 

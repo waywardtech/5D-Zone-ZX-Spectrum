@@ -674,9 +674,10 @@ def main():
     with open(os.path.join(OUT, "tadv.bin"), "wb") as f:
         f.write(tadv)
     cr_umax = ctab[256:512].index(0xFF)
-    json.dump({"sizes": SIZES, "tchars": TCHARS, "tadv": tmetrics, "crawl_caps": CR_CAPS,
-               "crawl_adv": cmetrics, "crawl_umax": cr_umax, "crawl_pitch": CR_PITCH},
-              open(os.path.join(OUT, "metrics.json"), "w"), ensure_ascii=False)
+    with open(os.path.join(OUT, "metrics.json"), "w", encoding="utf-8") as metrics:
+        json.dump({"sizes": SIZES, "tchars": TCHARS, "tadv": tmetrics, "crawl_caps": CR_CAPS,
+                   "crawl_adv": cmetrics, "crawl_umax": cr_umax, "crawl_pitch": CR_PITCH},
+                  metrics, ensure_ascii=False)
 
     # sprite contact sheet (preview, stereo-free)
     lev = {0: (0, 0, 40), 11: (0, 0, 0), 12: (0, 0, 0), 13: (70, 70, 70), 14: (140, 140, 140), 15: (255, 255, 255)}
@@ -766,9 +767,9 @@ def main():
         lines.append("    MMU 0 e, %d" % SPRITE_PAGES[i])
         lines.append("    ORG 0x0000")
         lines.append('    INCBIN "sprites.bin", %d, 8192' % (i * 8192))
-    with open(os.path.join(OUT, "assets_banks.asm"), "w") as f:
+    with open(os.path.join(OUT, "assets_banks.asm"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines[lines.index("; ---- backdrop pages (6 x 8K each, from page 50) ----"):]) + "\n")
-    with open(os.path.join(OUT, "assets.inc"), "w") as f:
+    with open(os.path.join(OUT, "assets.inc"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines[:lines.index("; ---- backdrop pages (6 x 8K each, from page 50) ----")]) + "\n")
     print("sprites: %d objects, %d sprite pages + %d crawl-font pages (%d bytes)" % (
         len(OBJECTS), n_spr_pages, len(cpages), sum(len(p) for p in pages)))

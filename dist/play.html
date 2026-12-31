@@ -89,7 +89,6 @@ footer{color:var(--dim);font-size:14px}
       </div>
       <div class="opts">
         <button id="snd" type="button" aria-pressed="true">Sound on</button>
-        <button id="flat" type="button" aria-pressed="false">No glasses (2D)</button>
         <button id="full" type="button">Full screen</button>
         <button id="reset" type="button">Restart</button>
       </div>
@@ -127,13 +126,13 @@ footer{color:var(--dim);font-size:14px}
       <li>Copy the <b>5DZONE</b> folder onto the Next's SD card.</li>
       <li>Boot the Next, choose <b>Browser</b>, open the 5DZONE folder and press <kbd>Enter</kbd> on <b>5DZONE.nex</b>.</li>
     </ol>
-    <a class="dl" href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum/raw/claude/gifted-mayer-1cyq2r/dist/5DZONE-SD.zip">SD card pack (.zip)</a>
-    <a class="dl alt" href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum/raw/claude/gifted-mayer-1cyq2r/dist/5DZONE.nex">5DZONE.nex only</a>
+    <a class="dl" href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum/releases/download/v1.1.0-alpha.2/5DZONE-SD.zip">SD card pack (.zip)</a>
+    <a class="dl alt" href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum/releases/download/v1.1.0-alpha.2/5DZONE.nex">5DZONE.nex only</a>
   </div>
   <div>
     <h2>About</h2>
     <p>Everything you see is drawn twice, once for each eye, and the spirals turn by palette cycling, so the screen never stands still. Words and music are original, in the spirit of the old anthology shows. It runs at 28 MHz on Layer 2 with three AY sound chips, on any Next.</p>
-    <p><a href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum/tree/claude/gifted-mayer-1cyq2r">Source on GitHub</a></p>
+    <p><a href="https://github.com/waywardtech/5D-Zone-ZX-Spectrum">Source on GitHub</a></p>
   </div>
 </div></section>
 <footer class="band"><div class="wrap">This page runs the game in a small built-in Spectrum Next emulator.</div></footer>
@@ -884,7 +883,7 @@ const cv = document.getElementById("cv"), g = cv.getContext("2d");
 const img = g.createImageData(256, 192);
 const msg = document.getElementById("msg");
 const startBtn = document.getElementById("start");
-let m = null, nex = null, running = false, flat = false, soundOn = true;
+let m = null, nex = null, running = false, soundOn = true;
 let actx = null, node = null;
 const RING = 1 << 15, ringL = new Float32Array(RING), ringR = new Float32Array(RING);
 let rd = 0, wr = 0;
@@ -939,9 +938,7 @@ function pushAudio() {
 }
 
 function draw() {
-  const s = m.rgba, d = img.data;
-  if (flat) { for (let i = 0; i < s.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = s[i]; d[i + 3] = 255; } }
-  else d.set(s);
+  img.data.set(m.rgba);
   g.putImageData(img, 0, 0);
 }
 
@@ -1014,8 +1011,6 @@ snd.addEventListener("click", () => {
   snd.setAttribute("aria-pressed", soundOn); snd.textContent = soundOn ? "Sound on" : "Sound off";
   if (soundOn) startAudio();
 });
-const flatBtn = document.getElementById("flat");
-flatBtn.addEventListener("click", () => { flat = !flat; flatBtn.setAttribute("aria-pressed", flat); if (m) draw(); });
 document.getElementById("full").addEventListener("click", async () => {
   try { await document.getElementById("screen").requestFullscreen(); }
   catch (err) { msg.textContent = "Full screen is not allowed in this window."; }

@@ -4,6 +4,8 @@ What's done, what's next, and what's deliberately not planned.
 
 ## Done
 
+- [x] Play 1.1a on a physical Next and in an emulator
+- [x] Package the NEX, SD card ZIP and browser player for 1.1a
 - [x] Four stereo backdrops (vortex, tunnel, chequered floor, galaxy), animated by palette cycling at 50 fps
 - [x] A depth model shared by every sprite, from well behind the screen to well in front of it, with a floating stereo window
 - [x] The 3D carousel: the eye, the clock and E = mc²
@@ -20,9 +22,7 @@ What's done, what's next, and what's deliberately not planned.
 
 ## Next
 
-- [ ] Run it on a real Next and fix whatever that turns up
 - [ ] Listen on real AY chips and rebalance the mix (the teleprinter ticks especially)
-- [ ] A GitHub release, so the download link doesn't depend on a branch
 - [ ] Remember the endings found across sessions, in a small file on the SD card
 
 ## Later, maybe
