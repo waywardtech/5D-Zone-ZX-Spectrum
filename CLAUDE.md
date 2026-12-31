@@ -10,6 +10,7 @@ Read `README.md` first, and `docs/ARCHITECTURE.md` before touching the engine.
   sjasmplus isn't on the PATH. Needs python3 with numpy and pillow.
 - `node web/test/playall.js` — a bot plays every route; must print `ALL 13 ENDINGS REACHED`. Run it
   after any engine or story change. Pass a directory to save a screenshot at each step.
+- `node web/test/flat.js` — checks the G key turns the 3D off and on.
 - `node tools/screenshots.js` — recaptures `docs/img/*.png` from the real game. **Look at them**
   after anything visual changes, and rerun it so the README stays truthful.
 - `python3 art/scene.py && node art/render.js` — box art, poster and `docs/img/hero.jpg`. Run

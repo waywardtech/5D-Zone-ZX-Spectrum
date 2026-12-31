@@ -32,6 +32,7 @@ Put on red/cyan 3D glasses: RED over your LEFT eye.
   1 2 3       make a choice
   Q A O P     steer the ring (cursor keys work too)
   hold P      turn the key in the lock
+  G           3D off / on (play without glasses)
 
 Catch the key when it glows. The faster you catch it,
 the better the door. There are 13 stories to find.

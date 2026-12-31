@@ -1,8 +1,10 @@
 # 5D Zone · reproducible build
 
-The game at commit 84d80fca01b5f0376089aea8e09efe3d2c1c591e rebuilt to the same 459,264 bytes as the shipped NEX, the game inside the SD ZIP and the decompressed payload inside the web player. This checks the game payload. Packaging metadata and the surrounding HTML may differ.
+The 1.1.0-alpha.1 game (commit 84d80fca01b5f0376089aea8e09efe3d2c1c591e) rebuilt to the same 459,264 bytes as the shipped NEX, the game inside the SD ZIP and the decompressed payload inside the web player. This checks the game payload. Packaging metadata and the surrounding HTML may differ.
 
-**Expected NEX SHA-256** `6fa65e0d89added26496bc47162f0e239673c8d365999d71b63334efdd99f7c3`
+**Expected NEX SHA-256 for 1.1.0-alpha.2** `b147ce2ee9b4a3378a6ecbe59c15b6635f9a8394f79115972ce13db849d54e61`
+
+The alpha.2 build, which adds the G key, was made on Linux x86-64 with sjasmplus 1.24.1, Pillow 13.0.0 (FreeType 2.14.3, RAQM) and NumPy 2.5.3.
 
 ## Tested setup
 
